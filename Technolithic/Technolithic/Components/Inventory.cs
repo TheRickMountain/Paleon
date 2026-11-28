@@ -535,6 +535,12 @@ namespace Technolithic
             return null;
         }
 
+        // The pile's tile or the center of the building, for choosing the nearest inventory
+        public Tile GetLocation()
+        {
+            return Tile ?? SupplyTarget?.GetCenterTile();
+        }
+
         public Room GetRoom()
         {
             if (Tile != null)

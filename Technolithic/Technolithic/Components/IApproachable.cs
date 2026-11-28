@@ -6,6 +6,8 @@
 
         Tile GetApproachableTile(CreatureCmp creature);
 
+        Tile GetCenterTile();
+
         Room GetRoom();
     }
 }

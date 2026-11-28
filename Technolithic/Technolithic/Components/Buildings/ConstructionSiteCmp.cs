@@ -147,6 +147,8 @@ namespace Technolithic
 
         public Tile GetApproachableTile(CreatureCmp creature) => Placement.GetReachableTile(creature);
 
+        public Tile GetCenterTile() => Placement.GetCenterTile();
+
         public Room GetRoom() => Placement.GetRoom();
 
         public string GetInformation()

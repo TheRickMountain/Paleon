@@ -19,7 +19,6 @@
                               "TamedForm":  "horse_female_baby",
                               "Chance":  100
                           },
-    "canProtect":  false,
     "isWild":  true,
     "gender":  "F",
     "health":  25,

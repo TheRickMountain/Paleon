@@ -12,7 +12,6 @@
                        }
                    ],
     "movementSpeed":  4.6,
-    "canProtect":  true,
     "isWild":  false,
     "isPet":  true,
     "gender":  "M",

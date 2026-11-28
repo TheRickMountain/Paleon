@@ -23,7 +23,7 @@ namespace Technolithic
             creatureStats.Temperature.Active = true;
 
 
-            SettlerCmp settler = new SettlerCmp(settlerInfo, creatureStats, 4.6f);
+            SettlerCmp settler = new SettlerCmp(settlerInfo, creatureStats, 4.6f, 4);
 
             Add(settler);
 

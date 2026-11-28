@@ -33,9 +33,9 @@ namespace Technolithic
 
         private float vomitingTimer;
 
-        public SettlerCmp(SettlerInfo settlerInfo, CreatureStats stats, float moveSpeed) 
-            : base(ResourceManager.CreaturesTileset[settlerInfo.BodyTextureId], 
-                  ResourceManager.HairsTileset[settlerInfo.HairTextureId], settlerInfo.Name, stats, moveSpeed, CreatureType.Settler)
+        public SettlerCmp(SettlerInfo settlerInfo, CreatureStats stats, float moveSpeed, int carryCapacity)
+            : base(ResourceManager.CreaturesTileset[settlerInfo.BodyTextureId],
+                  ResourceManager.HairsTileset[settlerInfo.HairTextureId], settlerInfo.Name, stats, moveSpeed, carryCapacity, CreatureType.Settler)
         {
             this.settlerInfo = settlerInfo;
 

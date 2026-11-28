@@ -7,8 +7,6 @@ namespace Technolithic
     // A labor that sends a creature to carry items: it plans a trip and turns it into a CarryTask
     public abstract class CarryLabor : Labor
     {
-        protected const int CarryCapacity = 4;
-
         protected CarryLabor(LaborType laborType) : base(laborType)
         {
 
@@ -21,7 +19,7 @@ namespace Technolithic
 
         protected DeliveryPlan Plan(CreatureCmp creature, IEnumerable<DeliverySpot> sources, IEnumerable<DeliverySpot> targets)
         {
-            return DeliveryPlanner.Plan(creature.Movement.CurrentTile.ToPoint(), sources, targets, CarryCapacity,
+            return DeliveryPlanner.Plan(creature.Movement.CurrentTile.ToPoint(), sources, targets, creature.CarryCapacity,
                 inventory => inventory.GetReachableTile(creature) != null);
         }
 

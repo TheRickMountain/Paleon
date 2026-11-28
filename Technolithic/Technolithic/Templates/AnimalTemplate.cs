@@ -32,6 +32,7 @@ namespace Technolithic
 
         public float MovementSpeed { get; private set; }
         public bool CanProtect { get; private set; }
+        public int CarryCapacity { get; private set; }
 
         public int Health { get; private set; }
         public int Hunger { get; private set; }
@@ -93,6 +94,7 @@ namespace Technolithic
             SleepTexture = tileset[1];
 
             MovementSpeed = JObject["movementSpeed"].Value<float>();
+            CarryCapacity = JObject["carryCapacity"].IsNullOrEmpty() ? 0 : JObject["carryCapacity"].Value<int>();
 
             Health = JObject["health"].Value<int>();
             Hunger = JObject["hunger"].Value<int>();

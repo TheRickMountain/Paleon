@@ -64,6 +64,8 @@ namespace Technolithic
 
         public float Speed { get; private set; }
 
+        public int CarryCapacity { get; private set; }
+
         public bool IsDead { get; private set; }
 
         public CreatureRation FoodRation { get; private set; }
@@ -104,13 +106,15 @@ namespace Technolithic
 
         public StatusEffectsManager StatusEffectsManager { get; private set; }
 
-        public CreatureCmp(MyTexture bodyTexture, MyTexture hairTexture, string name, CreatureStats stats, float moveSpeed, CreatureType creatureType) : base(true, true)
+        public CreatureCmp(MyTexture bodyTexture, MyTexture hairTexture, string name, CreatureStats stats, float moveSpeed,
+            int carryCapacity, CreatureType creatureType) : base(true, true)
         {
             Id = Guid.NewGuid();
 
             Name = name;
             CreatureStats = stats;
             Speed = moveSpeed;
+            CarryCapacity = carryCapacity;
             CreatureType = creatureType;
             FoodRation = new CreatureRation();
             BeverageRation = new CreatureRation();

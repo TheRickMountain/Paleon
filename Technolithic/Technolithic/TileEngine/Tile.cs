@@ -49,6 +49,8 @@ namespace Technolithic
         public int X { get; private set; }
         public int Y { get; private set; }
 
+        public Point ToPoint() => new Point(X, Y);
+
         private bool isWalkable = true;
         public bool IsWalkable
         {

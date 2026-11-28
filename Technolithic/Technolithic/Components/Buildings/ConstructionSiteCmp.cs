@@ -18,7 +18,6 @@ namespace Technolithic
 
         public Action<ConstructionSiteCmp> OnCanceledCallback { get; set; }
         public Action<ConstructionSiteCmp, BuildingCmp> OnCompletedCallback { get; set; }
-        public Action<ISupplyTarget> OnRemovedCallback { get; set; }
 
         private BuildLabor buildLabor;
 
@@ -86,7 +85,7 @@ namespace Technolithic
             BuildingCmp building = BuildingTemplate.TileChange != null ? ApplyTileChange() : ReplaceWithBuilding();
 
             OnCompletedCallback?.Invoke(this, building);
-            OnRemovedCallback?.Invoke(this);
+            Inventory.NotifyRemoved();
 
             return building;
         }
@@ -141,7 +140,7 @@ namespace Technolithic
             Inventory.ClearRequiredWeight();
 
             OnCanceledCallback?.Invoke(this);
-            OnRemovedCallback?.Invoke(this);
+            Inventory.NotifyRemoved();
 
             Inventory.OnItemAddedCallback -= OnItemAdded;
         }
@@ -183,10 +182,7 @@ namespace Technolithic
 
         private void OnItemAdded(Inventory senderInventory, Item item, int weight)
         {
-            if (Inventory.InventoryRequired.ContainsKey(item))
-            {
-                Inventory.AddRequiredWeight(item, -weight);
-            }
+            Inventory.CoverRequiredWeight(item, weight);
 
             if (IsSupplyCompleted())
             {

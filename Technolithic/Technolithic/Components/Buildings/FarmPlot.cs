@@ -94,7 +94,7 @@ namespace Technolithic
                 {
                     if (Inventory.GetInventoryRequiredWeight(manure) >= 1)
                     {
-                        Inventory.AddRequiredWeight(manure, -1);
+                        Inventory.ReduceRequiredWeight(manure, 1);
                     }
                 }
             }
@@ -114,7 +114,7 @@ namespace Technolithic
                 {
                     if (Inventory.GetInventoryRequiredWeight(potOfWater) >= 1)
                     {
-                        Inventory.AddRequiredWeight(potOfWater, -1);
+                        Inventory.ReduceRequiredWeight(potOfWater, 1);
                     }
                 }
             }

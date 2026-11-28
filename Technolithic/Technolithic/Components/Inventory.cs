@@ -10,13 +10,14 @@ namespace Technolithic
 
         public Dictionary<Item, List<ItemContainer>> ItemItemContainerPair = new Dictionary<Item, List<ItemContainer>>();
         public Dictionary<Item, int> InventoryToAdd { get; private set; }
-        public Dictionary<Item, int> InventoryRequired { get; private set; }
+        private Dictionary<Item, int> inventoryRequired;
         private Dictionary<Item, int> inventoryReserved;
         private Dictionary<Item, int> inventoryFactWeight;
 
         public int TotalItemToAddCount { get; set; }
 
-        public Action<Inventory, Item, int> OnRequiredItemWeightChanged { get; set; }
+        public Action<Inventory> OnFreeSpaceChanged { get; set; }
+        public Action<Inventory> OnRemoved { get; set; }
         public Action<Inventory, Item, int> OnItemAddedCallback { get; set; }
         public Action<Inventory, Item, int> OnItemRemovedCallback { get; set; }
         public Action<Inventory, Item, int> OnItemToAddAddedCallback { get; set; }
@@ -33,6 +34,8 @@ namespace Technolithic
         // Storages are listed in WorldManager.StoragesThatHaveItemsV2 by the items they hold
         public bool IsStorage { get; set; }
         public bool CountsInTotalResourcesChart { get; set; } = true;
+
+        public IInventoryCapacity Capacity { get; set; }
 
         public Inventory(Tile tile)
         {
@@ -55,7 +58,7 @@ namespace Technolithic
         private void Initialize()
         {
             InventoryToAdd = new Dictionary<Item, int>();
-            InventoryRequired = new Dictionary<Item, int>();
+            inventoryRequired = new Dictionary<Item, int>();
             inventoryReserved = new Dictionary<Item, int>();
             inventoryFactWeight = new Dictionary<Item, int>();
         }
@@ -302,10 +305,10 @@ namespace Technolithic
 
         public int GetInventoryRequiredWeight(Item item)
         {
-            if (!InventoryRequired.ContainsKey(item))
+            if (!inventoryRequired.ContainsKey(item))
                 return 0;
             else
-                return InventoryRequired[item];
+                return inventoryRequired[item];
         }
 
         public int GetInventoryToAddWeight(Item item)
@@ -343,32 +346,84 @@ namespace Technolithic
 
         public void AddRequiredWeight(Item item, int weight)
         {
-            if (weight == 0)
-                return;
+#if DEBUG
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(weight, nameof(weight));
+#endif
 
-            if (!InventoryRequired.ContainsKey(item))
-                InventoryRequired.Add(item, weight);
+            if (!inventoryRequired.ContainsKey(item))
+                inventoryRequired.Add(item, weight);
             else
-                InventoryRequired[item] += weight;
+                inventoryRequired[item] += weight;
 
             if(SupplyTarget != null)
             {
                 if (GameplayScene.WorldManager.BuildingsThatRequireItemsV2.ContainsKey(item) == false)
                     GameplayScene.WorldManager.BuildingsThatRequireItemsV2.Add(item, new List<Inventory>());
 
-                if(InventoryRequired[item] > 0)
-                {
-                    if (GameplayScene.WorldManager.BuildingsThatRequireItemsV2[item].Contains(this) == false)
-                        GameplayScene.WorldManager.BuildingsThatRequireItemsV2[item].Add(this);
-                }
-                else
-                {
-                    if (GameplayScene.WorldManager.BuildingsThatRequireItemsV2[item].Contains(this))
-                        GameplayScene.WorldManager.BuildingsThatRequireItemsV2[item].Remove(this);
-                }
+                if (GameplayScene.WorldManager.BuildingsThatRequireItemsV2[item].Contains(this) == false)
+                    GameplayScene.WorldManager.BuildingsThatRequireItemsV2[item].Add(this);
             }
 
-            OnRequiredItemWeightChanged?.Invoke(this, item, weight);
+            NotifyFreeSpaceChanged();
+        }
+
+        // Arriving items cover what was required
+        public void CoverRequiredWeight(Item item, int count)
+        {
+            int covered = Math.Min(count, GetInventoryRequiredWeight(item));
+            if (covered > 0)
+            {
+                ReduceRequiredWeight(item, covered);
+            }
+        }
+
+        public void ReduceRequiredWeight(Item item, int weight)
+        {
+#if DEBUG
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(weight, nameof(weight));
+#endif
+
+            inventoryRequired[item] -= weight;
+
+#if DEBUG
+            ArgumentOutOfRangeException.ThrowIfNegative(inventoryRequired[item]);
+#endif
+
+            if (SupplyTarget != null && 
+                inventoryRequired[item] == 0 &&
+                GameplayScene.WorldManager.BuildingsThatRequireItemsV2.ContainsKey(item))
+            {
+                GameplayScene.WorldManager.BuildingsThatRequireItemsV2[item].Remove(this);
+            }
+
+            NotifyFreeSpaceChanged();
+        }
+
+        public bool Accepts(Item item)
+        {
+            return Capacity == null || Capacity.Accepts(item);
+        }
+
+        // Counts the items on the way too, so it is negative when more is on the way than fits, e.g. after a storage got smaller
+        public int GetFreeSpace(Item item)
+        {
+            if (Accepts(item) == false)
+                return 0;
+
+            if (Capacity != null)
+                return Capacity.GetFreeSpace(item);
+
+            return GetInventoryRequiredMinusToAddWeight(item);
+        }
+
+        public void NotifyFreeSpaceChanged()
+        {
+            OnFreeSpaceChanged?.Invoke(this);
+        }
+
+        public void NotifyRemoved()
+        {
+            OnRemoved?.Invoke(this);
         }
 
         public void AddToAddWeight(Item item, int weight)
@@ -406,15 +461,15 @@ namespace Technolithic
 
         public void ClearRequiredWeight()
         {
-            List<Item> keys = new List<Item>(InventoryRequired.Keys);
+            List<Item> keys = [.. inventoryRequired.Keys];
 
             foreach (var keyItem in keys)
             {
-                int requiredWeight = InventoryRequired[keyItem];
+                int requiredWeight = inventoryRequired[keyItem];
 
                 if (requiredWeight > 0)
                 {
-                    AddRequiredWeight(keyItem, -requiredWeight);
+                    ReduceRequiredWeight(keyItem, requiredWeight);
                 }
             }
         }

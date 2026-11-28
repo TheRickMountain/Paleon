@@ -20,7 +20,6 @@ namespace Technolithic
         public bool IsDestroyed { get; private set; }
 
         public Action<BuildingCmp> OnBuildingDestructedCallback { get; set; }
-        public Action<ISupplyTarget> OnRemovedCallback { get; set; }
 
         public float DeconstructionProgress { get; set; }
 
@@ -290,10 +289,7 @@ namespace Technolithic
 
         protected virtual void OnItemAdded(Inventory senderInventory, Item item, int weight)
         {
-            if (Inventory.InventoryRequired.ContainsKey(item))
-            {
-                Inventory.AddRequiredWeight(item, -weight);
-            }
+            Inventory.CoverRequiredWeight(item, weight);
         }
 
         protected virtual void OnItemRemoved(Inventory senderInventory, Item item, int weight)
@@ -447,7 +443,7 @@ namespace Technolithic
             }
 
             OnBuildingDestructedCallback?.Invoke(this);
-            OnRemovedCallback?.Invoke(this);
+            Inventory.NotifyRemoved();
         }
 
         protected void ThrowAllItems()

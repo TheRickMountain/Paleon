@@ -65,9 +65,7 @@ namespace Technolithic
             stockpileBuilding.Inventory.OnItemAddedCallback += OnItemAddedCallback;
             stockpileBuilding.Inventory.OnItemRemovedCallback += OnItemRemovedCallback;
             stockpileBuilding.Inventory.OnItemToAddAddedCallback += OnItemToAddAddedCallback;
-            stockpileBuilding.OnItemsFilterAllowed += OnStorageItemsFilterAllowedCallback;
-            stockpileBuilding.OnItemsFilterForbidden += OnStorageItemsFilterForbiddenCallback;
-            stockpileBuilding.OnCapacityChangedCallback += OnStorageCapacityChanged;
+            stockpileBuilding.Inventory.OnFreeSpaceChanged += UpdateFreeSpaceListing;
 
             stockpileBuilding.SetAllowanceMode(AllowanceMode.All);
         }
@@ -84,52 +82,12 @@ namespace Technolithic
             storageBuildingCmp.Inventory.OnItemAddedCallback -= OnItemAddedCallback;
             storageBuildingCmp.Inventory.OnItemToAddAddedCallback -= OnItemToAddAddedCallback;
             storageBuildingCmp.Inventory.OnItemRemovedCallback -= OnItemRemovedCallback;
-            storageBuildingCmp.OnItemsFilterAllowed -= OnStorageItemsFilterAllowedCallback;
-            storageBuildingCmp.OnItemsFilterForbidden -= OnStorageItemsFilterForbiddenCallback;
-            storageBuildingCmp.OnCapacityChangedCallback -= OnStorageCapacityChanged;
-
+            storageBuildingCmp.Inventory.OnFreeSpaceChanged -= UpdateFreeSpaceListing;
         }
 
         private void OnItemToAddAddedCallback(Inventory senderInventory, Item toAddItem, int toAddWeight)
         {
-            StorageBuildingCmp storageBuildingCmp = senderInventory.BuildingCmp as StorageBuildingCmp;
-            int roomId = senderInventory.GetRoom().Id;
-
-            if (toAddWeight > 0)
-            {
-                if (storageBuildingCmp.EmptySpaceCount <= 0)
-                {
-                    Inventory storageInventory = storageBuildingCmp.Inventory;
-
-                    foreach (var kvp in ItemDatabase.Items)
-                    {
-                        Item item = kvp.Value;
-                        if (StorageThatHaveEmptySpaceForItems[roomId].ContainsKey(item))
-                        {
-                            if (StorageThatHaveEmptySpaceForItems[roomId][item].Contains(storageInventory))
-                            {
-                                StorageThatHaveEmptySpaceForItems[roomId][item].Remove(storageInventory);
-                            }
-                        }
-                    }
-                }
-            }
-            else
-            {
-                if (storageBuildingCmp.EmptySpaceCount == Math.Abs(toAddWeight))
-                {
-                    foreach (var kvp in ItemDatabase.Items)
-                    {
-                        Item item = kvp.Value;
-                        if (storageBuildingCmp.Storage.Filters.Contains(item.ItemCategory) && storageBuildingCmp.IsItemAllowed(item))
-                        {
-                            AddStorageToStoragesThatHaveEmptySpaceForItems(storageBuildingCmp, roomId, item);
-                        }
-                    }
-
-                    SortStorageThatHaveEmptySpaceForItemsByPriority();
-                }
-            }
+            UpdateFreeSpaceListing(senderInventory);
         }
 
         private void OnItemAddedCallback(Inventory senderInventory, Item item, int weight)
@@ -139,8 +97,7 @@ namespace Technolithic
 
             itemsCount[item] += weight;
 
-            StorageBuildingCmp storageBuildingCmp = senderInventory.BuildingCmp as StorageBuildingCmp;
-            int roomId = senderInventory.GetRoom().Id;
+            UpdateFreeSpaceListing(senderInventory);
 
             OnItemsCountChangedCallback?.Invoke(item, itemsCount[item]);
         }
@@ -152,141 +109,48 @@ namespace Technolithic
 
             itemsCount[removedItem] -= count;
 
-            StorageBuildingCmp storageBuildingCmp = (senderInventory.BuildingCmp as StorageBuildingCmp);
-            int roomId = senderInventory.GetRoom().Id;
-
-            int emptySpaceCount = storageBuildingCmp.EmptySpaceCount;
-
-            if (emptySpaceCount <= 0)
-            {
-                Inventory storageInventory = storageBuildingCmp.Inventory;
-
-                foreach (var kvp in ItemDatabase.Items)
-                {
-                    Item item = kvp.Value;
-                    if (StorageThatHaveEmptySpaceForItems[roomId].ContainsKey(item))
-                    {
-                        if (StorageThatHaveEmptySpaceForItems[roomId][item].Contains(storageInventory))
-                        {
-                            StorageThatHaveEmptySpaceForItems[roomId][item].Remove(storageInventory);
-                        }
-                    }
-                }
-            }
-            else
-            {
-                foreach (var kvp in ItemDatabase.Items)
-                {
-                    Item item = kvp.Value;
-                    if (storageBuildingCmp.Storage.Filters.Contains(item.ItemCategory) && storageBuildingCmp.IsItemAllowed(item))
-                    {
-                        AddStorageToStoragesThatHaveEmptySpaceForItems(storageBuildingCmp, roomId, item);
-                    }
-                }
-
-                SortStorageThatHaveEmptySpaceForItemsByPriority();
-            }
+            UpdateFreeSpaceListing(senderInventory);
 
             OnItemsCountChangedCallback?.Invoke(removedItem, itemsCount[removedItem]);
         }
 
-        private void OnStorageItemsFilterAllowedCallback(StorageBuildingCmp storageBuildingCmp, Item allowedItem)
+        // A storage is listed for an item while it has free space and allows the item
+        private void UpdateFreeSpaceListing(Inventory storageInventory)
         {
-            int emptySpaceCount = storageBuildingCmp.EmptySpaceCount;
-            if (emptySpaceCount <= 0)
-                return;
+            StorageBuildingCmp storage = storageInventory.BuildingCmp as StorageBuildingCmp;
+            Dictionary<Item, List<Inventory>> roomListing = StorageThatHaveEmptySpaceForItems[storageInventory.GetRoom().Id];
+            bool hasFreeSpace = storage.EmptySpaceCount > 0;
+            bool wasListed = false;
 
-            int roomId = storageBuildingCmp.GetCenterTile().Room.Id;
-
-            // allow all items
-            if (allowedItem == null)
+            foreach (Item item in ItemDatabase.Items.Values)
             {
-                foreach (var kvp in ItemDatabase.Items)
+                if (hasFreeSpace && storage.IsItemAllowed(item))
                 {
-                    Item item = kvp.Value;
-                    if (storageBuildingCmp.Storage.Filters.Contains(item.ItemCategory))
-                    {
-                        AddStorageToStoragesThatHaveEmptySpaceForItems(storageBuildingCmp, roomId, item);
-                    }
+                    wasListed |= AddToListing(roomListing, item, storageInventory);
+                }
+                else if (roomListing.TryGetValue(item, out List<Inventory> storages))
+                {
+                    storages.Remove(storageInventory);
                 }
             }
-            else
-            {
-                AddStorageToStoragesThatHaveEmptySpaceForItems(storageBuildingCmp, roomId, allowedItem);
-            }
 
-            SortStorageThatHaveEmptySpaceForItemsByPriority();
+            if (wasListed)
+                SortStorageThatHaveEmptySpaceForItemsByPriority();
         }
 
-        private void OnStorageItemsFilterForbiddenCallback(StorageBuildingCmp storageBuildingCmp, Item forbiddenItem)
+        private static bool AddToListing(Dictionary<Item, List<Inventory>> roomListing, Item item, Inventory storageInventory)
         {
-            int roomId = storageBuildingCmp.GetCenterTile().Room.Id;
-
-            // remove all items
-            if (forbiddenItem == null)
+            if (roomListing.TryGetValue(item, out List<Inventory> storages) == false)
             {
-                RemoveStorageFromAllCollections(storageBuildingCmp);
+                storages = new List<Inventory>();
+                roomListing.Add(item, storages);
             }
-            else // remove storage only from related items collection
-            {
-                foreach (var kvp in ItemDatabase.Items)
-                {
-                    Item item = kvp.Value;
 
-                    bool allowed = storageBuildingCmp.IsItemAllowed(item);
+            if (storages.Contains(storageInventory))
+                return false;
 
-                    if (allowed)
-                    {
-                        AddStorageToStoragesThatHaveEmptySpaceForItems(storageBuildingCmp, roomId, item);
-                    }
-                    else
-                    {
-                        if (StorageThatHaveEmptySpaceForItems[roomId].ContainsKey(item))
-                        {
-                            StorageThatHaveEmptySpaceForItems[roomId][item].Remove(storageBuildingCmp.Inventory);
-                        }
-                    }
-                }
-
-                SortStorageThatHaveEmptySpaceForItemsByPriority();
-            }
-        }
-
-        private void OnStorageCapacityChanged(StorageBuildingCmp storageBuildingCmp)
-        {
-            int roomId = storageBuildingCmp.GetCenterTile().Room.Id;
-
-            int emptySpaceCount = storageBuildingCmp.EmptySpaceCount;
-
-            if (emptySpaceCount <= 0)
-            {
-                Inventory storageInventory = storageBuildingCmp.Inventory;
-
-                foreach (var kvp in ItemDatabase.Items)
-                {
-                    Item item = kvp.Value;
-                    if (StorageThatHaveEmptySpaceForItems[roomId].ContainsKey(item))
-                    {
-                        if (StorageThatHaveEmptySpaceForItems[roomId][item].Contains(storageInventory))
-                        {
-                            StorageThatHaveEmptySpaceForItems[roomId][item].Remove(storageInventory);
-                        }
-                    }
-                }
-            }
-            else
-            {
-                foreach (var kvp in ItemDatabase.Items)
-                {
-                    Item item = kvp.Value;
-                    if (storageBuildingCmp.Storage.Filters.Contains(item.ItemCategory) && storageBuildingCmp.IsItemAllowed(item))
-                    {
-                        AddStorageToStoragesThatHaveEmptySpaceForItems(storageBuildingCmp, roomId, item);
-                    }
-                }
-
-                SortStorageThatHaveEmptySpaceForItemsByPriority();
-            }
+            storages.Add(storageInventory);
+            return true;
         }
 
         private void RemoveStorageFromAllCollections(StorageBuildingCmp storageBuildingCmp)
@@ -321,27 +185,6 @@ namespace Technolithic
                     });
                 }
             }
-        }
-
-        public void AddStorageToStoragesThatHaveEmptySpaceForItems(StorageBuildingCmp storageBuildingCmp, int roomId, Item item)
-        {
-            if (StorageThatHaveEmptySpaceForItems[roomId].ContainsKey(item) == false)
-            {
-                StorageThatHaveEmptySpaceForItems[roomId].Add(item, new List<Inventory>());
-            }
-
-            if (StorageThatHaveEmptySpaceForItems[roomId][item].Contains(storageBuildingCmp.Inventory) == false)
-            {
-                StorageThatHaveEmptySpaceForItems[roomId][item].Add(storageBuildingCmp.Inventory);
-            }
-        }
-
-        public int GetItemsCount(Item item)
-        {
-            if (itemsCount.ContainsKey(item) == false)
-                return 0;
-
-            return itemsCount[item];
         }
         
     }

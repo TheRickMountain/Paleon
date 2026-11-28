@@ -358,19 +358,16 @@ namespace Technolithic
                 Item item = kvp.Key;
                 int itemCount = kvp.Value;
 
-                int itemRequiredCount = Inventory.GetInventoryRequiredWeight(item);
-
-                if (itemRequiredCount >= itemCount)
+                int notDeliveredCount = Math.Min(itemCount, Inventory.GetInventoryRequiredWeight(item));
+                if (notDeliveredCount > 0)
                 {
-                    Inventory.AddRequiredWeight(item, -itemCount);
+                    Inventory.ReduceRequiredWeight(item, notDeliveredCount);
                 }
-                else
+
+                int deliveredCount = itemCount - notDeliveredCount;
+                if (deliveredCount > 0)
                 {
-                    Inventory.AddRequiredWeight(item, -itemRequiredCount);
-
-                    itemCount -= itemRequiredCount;
-
-                    foreach (var itemContainer in Inventory.PopItem(item, itemCount))
+                    foreach (var itemContainer in Inventory.PopItem(item, deliveredCount))
                     {
                         GameplayScene.Instance.World.TileItems.Drop(GetReachableTile(), itemContainer);
                     }

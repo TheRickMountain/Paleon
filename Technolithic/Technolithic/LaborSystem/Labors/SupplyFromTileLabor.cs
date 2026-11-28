@@ -16,7 +16,7 @@ namespace Technolithic
         {
             Item itemToTake = null;
             Inventory takeFromPile = null;
-            ISupplyTarget putToBuilding = null;
+            Inventory putTo = null;
             int creatureRoomId = creature.Movement.CurrentTile.Room.Id;
 
             foreach (var kvp in GameplayScene.WorldManager.TilesThatHaveItems[creatureRoomId])
@@ -40,13 +40,13 @@ namespace Technolithic
                     {
                         if (buildingThatMaybeRequireItem.GetInventoryRequiredMinusToAddWeight(item) > 0)
                         {
-                            putToBuilding = buildingThatMaybeRequireItem.SupplyTarget;
+                            putTo = buildingThatMaybeRequireItem;
                             break;
                         }
                     }
                 }
 
-                if (putToBuilding == null)
+                if (putTo == null)
                     continue;
 
                 itemToTake = item;
@@ -54,7 +54,7 @@ namespace Technolithic
                 break;
             }
 
-            if (itemToTake == null || takeFromPile == null || putToBuilding == null)
+            if (itemToTake == null || takeFromPile == null || putTo == null)
                 return false;
 
             if (creature.CreatureEquipment.HasTool(ToolType.Hauling) == false)
@@ -88,7 +88,7 @@ namespace Technolithic
                 weightToTake = tileAvailableWeight;
             }
 
-            int buildingRequiredWeight = putToBuilding.Inventory.GetInventoryRequiredMinusToAddWeight(itemToTake);
+            int buildingRequiredWeight = putTo.GetInventoryRequiredMinusToAddWeight(itemToTake);
 
             if (buildingRequiredWeight < weightToTake)
             {
@@ -100,8 +100,7 @@ namespace Technolithic
                 throw new Exception("Weight to take can't be lower than 0!");
             }
 
-            SupplyFromTileTask supplyTask = new SupplyFromTileTask(creature, takeFromPile, putToBuilding, itemToTake, weightToTake);
-            AddTask(creature, supplyTask);
+            AddTask(creature, new CarryTask(creature, takeFromPile, putTo, itemToTake, weightToTake));
 
             return true;
         }

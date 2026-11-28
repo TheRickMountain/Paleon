@@ -13,7 +13,7 @@ namespace Technolithic
         Nothing
     }
 
-    public class StorageBuildingCmp : BuildingCmp
+    public class StorageBuildingCmp : BuildingCmp, IInventoryCapacity
     {
         
         public int EmptySpaceCount
@@ -55,6 +55,7 @@ namespace Technolithic
                 currentCapacity = value;
 
                 OnCapacityChangedCallback?.Invoke(this);
+                Inventory.NotifyFreeSpaceChanged();
             }
         }
 
@@ -96,10 +97,12 @@ namespace Technolithic
 
             Inventory.CountsInTotalResourcesChart = true;
             Inventory.IsStorage = true;
+            Inventory.Capacity = this;
 
             GameplayScene.WorldManager.StorageManager.AddStorage(this);
 
             InitializeFilters();
+            Inventory.NotifyFreeSpaceChanged();
         }
 
         protected override void OnItemAdded(Inventory senderInventory, Item item, int weight)
@@ -204,6 +207,7 @@ namespace Technolithic
                         }
 
                         OnItemsFilterAllowed?.Invoke(this, null);
+                        Inventory.NotifyFreeSpaceChanged();
                     }
                     break;
                 case AllowanceMode.Nothing:
@@ -218,6 +222,7 @@ namespace Technolithic
                         }
 
                         OnItemsFilterForbidden?.Invoke(this, null);
+                        Inventory.NotifyFreeSpaceChanged();
                     }
                     break;
             }
@@ -261,6 +266,8 @@ namespace Technolithic
             {
                 OnItemsFilterForbidden?.Invoke(this, item);
             }
+
+            Inventory.NotifyFreeSpaceChanged();
         }
 
         public bool IsItemAllowed(Item item)
@@ -269,6 +276,16 @@ namespace Technolithic
                 return false;
 
             return filters[item];
+        }
+
+        public bool Accepts(Item item)
+        {
+            return IsItemAllowed(item);
+        }
+
+        public int GetFreeSpace(Item item)
+        {
+            return EmptySpaceCount;
         }
 
         private void UpdateImages()

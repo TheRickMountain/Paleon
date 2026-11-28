@@ -16,14 +16,14 @@ namespace Technolithic
         {
             Item itemToTake = null;
             StorageBuildingCmp takeFromStorage = null;
-            ISupplyTarget putToBuilding = null;
+            Inventory putTo = null;
 
             foreach (var kvp in GameplayScene.WorldManager.StoragesThatHaveItemsV2)
             {
                 Item item = kvp.Key;
 
                 takeFromStorage = null;
-                putToBuilding = null;
+                putTo = null;
 
                 if (GameplayScene.WorldManager.StoragesThatHaveItemsV2.ContainsKey(item) == false)
                     continue;
@@ -54,19 +54,19 @@ namespace Technolithic
                     if (buildingThatMaybeRequireItem.GetInventoryRequiredMinusToAddWeight(item) > 0 &&
                             buildingThatMaybeRequireItem.GetReachableTile(creature) != null)
                     {
-                        putToBuilding = buildingThatMaybeRequireItem.SupplyTarget;
+                        putTo = buildingThatMaybeRequireItem;
                         break;
                     }
                 }
 
-                if (putToBuilding == null)
+                if (putTo == null)
                     continue;
 
                 itemToTake = item;
                 break;
             }
 
-            if (itemToTake == null || takeFromStorage == null || putToBuilding == null)
+            if (itemToTake == null || takeFromStorage == null || putTo == null)
                 return false;
 
             if (creature.CreatureEquipment.HasTool(ToolType.Hauling) == false)
@@ -100,7 +100,7 @@ namespace Technolithic
                 weightToTake = storageAvailableWeight;
             }
 
-            int buildingRequiredWeight = putToBuilding.Inventory.GetInventoryRequiredMinusToAddWeight(itemToTake);
+            int buildingRequiredWeight = putTo.GetInventoryRequiredMinusToAddWeight(itemToTake);
 
             if (buildingRequiredWeight < weightToTake)
             {
@@ -112,8 +112,7 @@ namespace Technolithic
                 throw new Exception("Weight to take can't be lower than 0!");
             }
 
-            SupplyFromStorageTask supplyTask = new SupplyFromStorageTask(creature, takeFromStorage, putToBuilding, itemToTake, weightToTake);
-            AddTask(creature, supplyTask);
+            AddTask(creature, new CarryTask(creature, takeFromStorage.Inventory, putTo, itemToTake, weightToTake));
 
             return true;
         }

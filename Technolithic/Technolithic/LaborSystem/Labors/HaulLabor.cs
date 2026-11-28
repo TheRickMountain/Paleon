@@ -54,6 +54,9 @@ namespace Technolithic
             if (itemToTake == null || takeFromPile == null || putToStorage == null)
                 return false;
 
+            if (takeFromPile.GetAvailableItemCount(itemToTake) <= 0)
+                return false;
+
             if (creature.CreatureEquipment.HasTool(ToolType.Hauling) == false)
             {
                 var tuplePair = GameplayScene.WorldManager.FindTool(creature, ToolType.Hauling);
@@ -94,8 +97,7 @@ namespace Technolithic
                 weightToTake = storageEmptySpaceCount;
             }
 
-            HaulTask haulTask = new HaulTask(creature, putToStorage, takeFromPile, itemToTake, weightToTake);
-            AddTask(creature, haulTask);
+            AddTask(creature, new CarryTask(creature, takeFromPile, putToStorage.Inventory, itemToTake, weightToTake));
 
             return true;
         }

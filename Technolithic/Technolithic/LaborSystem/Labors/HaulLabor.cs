@@ -97,7 +97,7 @@ namespace Technolithic
                 weightToTake = storageEmptySpaceCount;
             }
 
-            AddTask(creature, new CarryTask(creature, takeFromPile, putToStorage.Inventory, itemToTake, weightToTake));
+            AddTask(creature, new CarryTask(creature, new ItemTransfer(takeFromPile, putToStorage.Inventory, itemToTake, weightToTake)));
 
             return true;
         }

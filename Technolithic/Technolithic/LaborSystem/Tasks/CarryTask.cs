@@ -1,18 +1,35 @@
-﻿namespace Technolithic
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Technolithic
 {
-    // A creature walks to one inventory, takes items there and brings them to another inventory:
-    // a pile or a storage to a storage, a construction site or any building that requires items.
+    // A creature takes items of one kind from one inventory and brings them to one or several others, in the given order.
+    // Every update it looks again for the next transfer to deliver, so a transfer canceled on the way is simply skipped.
     public class CarryTask : ToolRequiredTask
     {
-        public ItemTransfer Transfer { get; }
+        public IReadOnlyList<ItemTransfer> Transfers => transfers;
 
+        private readonly List<ItemTransfer> transfers;
+        private readonly Inventory from;
+        private ItemTransfer deliveringNow;
+        private bool itemsWereTaken;
+        private bool anythingWasDelivered;
         private bool isFinished;
 
-        public CarryTask(CreatureCmp creature, Inventory from, Inventory to, Item item, int count)
+        public CarryTask(CreatureCmp creature, params ItemTransfer[] transfers)
             : base(creature, ToolType.Hauling)
         {
-            Transfer = new ItemTransfer(from, to, item, count);
-            Transfer.OnLost += OnTransferLost;
+            if (transfers.Length == 0)
+                throw new ArgumentException("A carry task needs at least one transfer", nameof(transfers));
+
+            from = transfers[0].From;
+            Item item = transfers[0].Item;
+
+            if (transfers.Any(transfer => transfer.From != from || transfer.Item != item))
+                throw new ArgumentException("All transfers of a carry task take the same item from the same inventory", nameof(transfers));
+
+            this.transfers = transfers.ToList();
         }
 
         public override void Begin()
@@ -24,12 +41,34 @@
         {
             base.BeforeUpdate();
 
-            WalkTo(Transfer.From);
+            WalkTo(from);
         }
 
         public override void UpdateTask()
         {
-            if (Transfer.To.GetReachableTile(Owner) == null)
+            if (itemsWereTaken)
+                UpdateDelivering();
+            else
+                UpdatePickingUp();
+        }
+
+        public override void Cancel()
+        {
+            base.Cancel();
+
+            Stop();
+        }
+
+        private void UpdatePickingUp()
+        {
+            // Items for a target the creature can't reach aren't worth taking
+            foreach (ItemTransfer transfer in transfers.Where(transfer => transfer.IsActive))
+            {
+                if (transfer.To.GetReachableTile(Owner) == null)
+                    transfer.Cancel();
+            }
+
+            if (transfers.Any(transfer => transfer.IsActive) == false)
             {
                 Fail();
                 return;
@@ -38,30 +77,52 @@
             switch (Owner.Movement.MovementState)
             {
                 case MovementState.Success:
-                    if (Transfer.State == ItemTransferState.Reserved)
+                    foreach (ItemTransfer transfer in transfers.Where(transfer => transfer.IsActive))
                     {
-                        Transfer.PickUp(Owner.Inventory);
-                        WalkTo(Transfer.To);
+                        transfer.PickUp(Owner.Inventory);
                     }
-                    else
-                    {
-                        isFinished = true;
-                        Transfer.Deliver(Owner.Inventory);
-                        DropCargo();
-                        State = TaskState.Success;
-                    }
+
+                    itemsWereTaken = true;
                     break;
                 case MovementState.Failed:
-                    WalkTo(Transfer.State == ItemTransferState.Reserved ? Transfer.From : Transfer.To);
+                    WalkTo(from);
                     break;
             }
         }
 
-        public override void Cancel()
+        private void UpdateDelivering()
         {
-            base.Cancel();
+            ItemTransfer next = transfers.FirstOrDefault(transfer => transfer.State == ItemTransferState.Carried);
 
-            Stop();
+            if (next == null)
+            {
+                Finish();
+                return;
+            }
+
+            if (next.To.GetReachableTile(Owner) == null)
+            {
+                next.Cancel();
+                return;
+            }
+
+            if (next != deliveringNow)
+            {
+                deliveringNow = next;
+                WalkTo(next.To);
+                return;
+            }
+
+            switch (Owner.Movement.MovementState)
+            {
+                case MovementState.Success:
+                    next.Deliver(Owner.Inventory);
+                    anythingWasDelivered = true;
+                    break;
+                case MovementState.Failed:
+                    WalkTo(next.To);
+                    break;
+            }
         }
 
         private void WalkTo(Inventory inventory)
@@ -77,9 +138,14 @@
             Owner.Movement.SetPath(tile, false);
         }
 
-        private void OnTransferLost(ItemTransfer transfer)
+        // Whatever is still carried was no longer needed on the way
+        private void Finish()
         {
-            Fail();
+            isFinished = true;
+
+            DropCargo();
+
+            State = anythingWasDelivered ? TaskState.Success : TaskState.Failed;
         }
 
         private void Fail()
@@ -99,7 +165,11 @@
 
             isFinished = true;
 
-            Transfer.Cancel();
+            foreach (ItemTransfer transfer in transfers)
+            {
+                transfer.Cancel();
+            }
+
             Owner.Movement.ResetPath();
             DropCargo();
         }

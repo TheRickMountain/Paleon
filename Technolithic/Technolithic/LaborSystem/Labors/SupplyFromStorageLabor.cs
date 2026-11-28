@@ -112,7 +112,7 @@ namespace Technolithic
                 throw new Exception("Weight to take can't be lower than 0!");
             }
 
-            AddTask(creature, new CarryTask(creature, takeFromStorage.Inventory, putTo, itemToTake, weightToTake));
+            AddTask(creature, new CarryTask(creature, new ItemTransfer(takeFromStorage.Inventory, putTo, itemToTake, weightToTake)));
 
             return true;
         }

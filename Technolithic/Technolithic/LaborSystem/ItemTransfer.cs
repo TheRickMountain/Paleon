@@ -13,6 +13,7 @@ namespace Technolithic
     // Items of one kind on their way from one inventory to another.
     // Until delivery they are reserved at the source and counted as incoming at the target,
     // so nobody else takes them or brings the same items.
+    // The transfer cancels itself when the target no longer takes the items or the source or the target is gone.
     public sealed class ItemTransfer
     {
         public Inventory From { get; }
@@ -22,9 +23,6 @@ namespace Technolithic
         public ItemTransferState State { get; private set; } = ItemTransferState.Reserved;
 
         public bool IsActive => State == ItemTransferState.Reserved || State == ItemTransferState.Carried;
-
-        // The target no longer needs the items, or the source or the target is gone. The transfer is already canceled.
-        public Action<ItemTransfer> OnLost { get; set; }
 
         public ItemTransfer(Inventory from, Inventory to, Item item, int count)
         {
@@ -104,7 +102,7 @@ namespace Technolithic
         {
             if (target.Accepts(Item) == false)
             {
-                Lose();
+                Cancel();
                 return;
             }
 
@@ -115,14 +113,14 @@ namespace Technolithic
 
         private void OnInventoryRemoved(Inventory inventory)
         {
-            Lose();
+            Cancel();
         }
 
         private void Reduce(int count)
         {
             if (count >= Count)
             {
-                Lose();
+                Cancel();
                 return;
             }
 
@@ -132,16 +130,6 @@ namespace Technolithic
                 From.ReserveItemWeight(Item, -count);
 
             To.AddToAddWeight(Item, -count);
-        }
-
-        private void Lose()
-        {
-            if (IsActive == false)
-                return;
-
-            Cancel();
-
-            OnLost?.Invoke(this);
         }
 
         private void MoveItems(Inventory source, Inventory target)

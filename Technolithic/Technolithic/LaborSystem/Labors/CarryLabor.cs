@@ -20,7 +20,7 @@ namespace Technolithic
         protected DeliveryPlan Plan(CreatureCmp creature, IEnumerable<DeliverySpot> sources, IEnumerable<DeliverySpot> targets)
         {
             return DeliveryPlanner.Plan(creature.Movement.CurrentTile.ToPoint(), sources, targets, creature.CarryCapacity,
-                inventory => inventory.GetReachableTile(creature) != null);
+                Engine.Instance.LogisticsData.BatchRadius, inventory => inventory.GetReachableTile(creature) != null);
         }
 
         protected static DeliverySpot Spot(Inventory inventory, int count, int priority = 0)

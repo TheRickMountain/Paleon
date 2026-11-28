@@ -12,23 +12,39 @@ namespace Technolithic
 
     public sealed record DeliveryPlan(Inventory Source, IReadOnlyList<DeliveryDrop> Drops);
 
-    // Plans one trip with items of one kind: the source nearest to the carrier, then the best target for that source
+    // Plans one trip with items of one kind: the source nearest to the carrier, the best target for that source,
+    // then more targets near the first one while the carrier has items left
     public static class DeliveryPlanner
     {
         public static DeliveryPlan Plan(Point carrier, IEnumerable<DeliverySpot> sources, IEnumerable<DeliverySpot> targets,
-            int carryCapacity, Func<Inventory, bool> isReachable)
+            int carryCapacity, int batchRadius, Func<Inventory, bool> isReachable)
         {
             DeliverySpot source = FindBest(sources, carrier, isReachable);
             if (source == null)
                 return null;
 
-            DeliverySpot target = FindBest(targets, source.Position, isReachable);
-            if (target == null)
+            List<DeliverySpot> candidates = targets.ToList();
+
+            DeliverySpot first = FindBest(candidates, source.Position, isReachable);
+            if (first == null)
                 return null;
 
-            int count = Math.Min(carryCapacity, Math.Min(source.Count, target.Count));
+            // The other targets lie near the first one, so the trip doesn't wander across the map
+            candidates.RemoveAll(spot => MathUtils.DistanceSquared(spot.Position, first.Position) > batchRadius * batchRadius);
 
-            return new DeliveryPlan(source.Inventory, [new DeliveryDrop(target.Inventory, count)]);
+            List<DeliveryDrop> drops = new List<DeliveryDrop>();
+            int itemsLeft = Math.Min(carryCapacity, source.Count);
+
+            for (DeliverySpot target = first; target != null && itemsLeft > 0; target = FindBest(candidates, target.Position, isReachable))
+            {
+                int count = Math.Min(itemsLeft, target.Count);
+
+                drops.Add(new DeliveryDrop(target.Inventory, count));
+                itemsLeft -= count;
+                candidates.Remove(target);
+            }
+
+            return new DeliveryPlan(source.Inventory, drops);
         }
 
         // Higher priority first, then the nearest. Reachability is checked only until a reachable spot is found.

@@ -123,6 +123,9 @@
     <None Update="Content\items.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Content\logistics.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Content\seasons.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

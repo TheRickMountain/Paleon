@@ -13,13 +13,13 @@ namespace Technolithic
         private readonly EcsWorld world;
         private readonly EcsEntity entity;
         private readonly ItemStore store;
+        private readonly Reservations reservations;
+        private readonly Incoming incoming;
 
         public Dictionary<Item, List<ItemContainer>> ItemItemContainerPair => store.Containers;
-        public Dictionary<Item, int> InventoryToAdd { get; private set; }
         public Dictionary<Item, int> InventoryRequired { get; private set; }
-        private Dictionary<Item, int> inventoryReserved;
 
-        public int TotalItemToAddCount { get; set; }
+        public int TotalItemToAddCount => incoming.TotalCount;
 
         public Action<Inventory, Item, int> OnRequiredItemWeightChanged { get; set; }
         public Action<Inventory, Item, int> OnItemAddedCallback { get; set; }
@@ -33,7 +33,7 @@ namespace Technolithic
         public CreatureCmp CreatureCmp { get; private set; }
 
         public int TotalItemsCount => store.TotalCount;
-        public int TotalReservedCount { get; private set; }
+        public int TotalReservedCount => reservations.TotalCount;
 
         // Storages are listed in WorldManager.StoragesThatHaveItemsV2 by the items they hold
         public bool IsStorage { get; set; }
@@ -58,11 +58,11 @@ namespace Technolithic
         {
             this.world = world;
             store = new ItemStore();
-            entity = world.Create(store);
+            reservations = new Reservations();
+            incoming = new Incoming();
+            entity = world.Create(store, reservations, incoming);
 
-            InventoryToAdd = new Dictionary<Item, int>();
             InventoryRequired = new Dictionary<Item, int>();
-            inventoryReserved = new Dictionary<Item, int>();
         }
 
         public void Destroy()
@@ -295,22 +295,22 @@ namespace Technolithic
 
         public void ReserveItemWeight(Item item, int weight)
         {
-            TotalReservedCount += weight;
+            reservations.TotalCount += weight;
 
-            if (inventoryReserved.ContainsKey(item) == false)
-                inventoryReserved.Add(item, weight);
+            if (reservations.Counts.ContainsKey(item) == false)
+                reservations.Counts.Add(item, weight);
             else
-                inventoryReserved[item] += weight;
+                reservations.Counts[item] += weight;
 
             OnReservedWeightChanged?.Invoke(this, item, weight);
         }
 
         public int GetInventoryReservedWeight(Item item)
         {
-            if (!inventoryReserved.ContainsKey(item))
+            if (!reservations.Counts.ContainsKey(item))
                 return 0;
             else
-                return inventoryReserved[item];
+                return reservations.Counts[item];
         }
 
         public int GetInventoryRequiredWeight(Item item)
@@ -323,10 +323,10 @@ namespace Technolithic
 
         public int GetInventoryToAddWeight(Item item)
         {
-            if (!InventoryToAdd.ContainsKey(item))
+            if (!incoming.Counts.ContainsKey(item))
                 return 0;
             else
-                return InventoryToAdd[item];
+                return incoming.Counts[item];
         }
 
         public virtual int GetInventoryRequiredMinusToAddWeight(Item item)
@@ -389,12 +389,12 @@ namespace Technolithic
             if (weight == 0)
                 return;
 
-            if (!InventoryToAdd.ContainsKey(item))
-                InventoryToAdd.Add(item, weight);
+            if (!incoming.Counts.ContainsKey(item))
+                incoming.Counts.Add(item, weight);
             else
-                InventoryToAdd[item] += weight;
+                incoming.Counts[item] += weight;
 
-            TotalItemToAddCount += weight;
+            incoming.TotalCount += weight;
 
             OnItemToAddAddedCallback?.Invoke(this, item, weight);
         }

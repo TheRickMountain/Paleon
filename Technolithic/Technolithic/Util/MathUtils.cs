@@ -17,6 +17,14 @@ namespace Technolithic
             return (float)Math.Sqrt((dX * dX) + (dY * dY));
         }
 
+        // Exact and cheap for comparing which point is nearer
+        public static int DistanceSquared(Point a, Point b)
+        {
+            int dX = a.X - b.X;
+            int dY = a.Y - b.Y;
+            return (dX * dX) + (dY * dY);
+        }
+
         public static float Lerp(float p1, float p2, float alpha)
         {
             return p1 + alpha * (p2 - p1);

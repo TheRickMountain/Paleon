@@ -1,10 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
+using EcsWorld = Arch.Core.World;
 
 namespace Technolithic
 {
     public class TileItemStore
     {
+        private readonly EcsWorld ecs;
         private readonly Dictionary<Tile, Inventory> piles = new Dictionary<Tile, Inventory>();
         private readonly HashSet<Inventory> emptyPiles = new HashSet<Inventory>();
 
@@ -13,6 +15,11 @@ namespace Technolithic
         public event Action<Inventory, Item, int> ReservedWeightChanged;
 
         public IReadOnlyCollection<Inventory> Piles => piles.Values;
+
+        public TileItemStore(EcsWorld ecs)
+        {
+            this.ecs = ecs;
+        }
 
         public Inventory GetPile(Tile tile)
         {
@@ -39,7 +46,7 @@ namespace Technolithic
             if (emptyPiles.Count == 0)
                 return;
 
-            List<Inventory> candidates = new List<Inventory>(emptyPiles);
+            List<Inventory> candidates = [.. emptyPiles];
             emptyPiles.Clear();
 
             foreach (Inventory pile in candidates)
@@ -52,6 +59,8 @@ namespace Technolithic
                 pile.OnItemAddedCallback -= OnPileItemAdded;
                 pile.OnItemRemovedCallback -= OnPileItemRemoved;
                 pile.OnReservedWeightChanged -= OnPileReservedWeightChanged;
+
+                pile.Destroy();
             }
         }
 
@@ -65,7 +74,7 @@ namespace Technolithic
             if (piles.TryGetValue(tile, out Inventory pile))
                 return pile;
 
-            pile = new Inventory(tile)
+            pile = new Inventory(ecs, tile)
             {
                 CountsInTotalResourcesChart = false
             };

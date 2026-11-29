@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using EcsEntity = Arch.Core.Entity;
+using EcsWorld = Arch.Core.World;
 
 namespace Technolithic
 {
@@ -8,11 +10,14 @@ namespace Technolithic
     {
         private const float ALLOWED_DURABILITY_DIFFERENCE = 0.2f;
 
-        public Dictionary<Item, List<ItemContainer>> ItemItemContainerPair = new Dictionary<Item, List<ItemContainer>>();
+        private readonly EcsWorld world;
+        private readonly EcsEntity entity;
+        private readonly ItemStore store;
+
+        public Dictionary<Item, List<ItemContainer>> ItemItemContainerPair => store.Containers;
         public Dictionary<Item, int> InventoryToAdd { get; private set; }
         public Dictionary<Item, int> InventoryRequired { get; private set; }
         private Dictionary<Item, int> inventoryReserved;
-        private Dictionary<Item, int> inventoryFactWeight;
 
         public int TotalItemToAddCount { get; set; }
 
@@ -27,37 +32,45 @@ namespace Technolithic
         public BuildingCmp BuildingCmp => SupplyTarget as BuildingCmp;
         public CreatureCmp CreatureCmp { get; private set; }
 
-        public int TotalItemsCount { get; private set; }
+        public int TotalItemsCount => store.TotalCount;
         public int TotalReservedCount { get; private set; }
 
         // Storages are listed in WorldManager.StoragesThatHaveItemsV2 by the items they hold
         public bool IsStorage { get; set; }
         public bool CountsInTotalResourcesChart { get; set; } = true;
 
-        public Inventory(Tile tile)
+        public Inventory(EcsWorld world, Tile tile) : this(world)
         {
             Tile = tile;
-            Initialize();
         }
 
-        public Inventory(ISupplyTarget supplyTarget)
+        public Inventory(EcsWorld world, ISupplyTarget supplyTarget) : this(world)
         {
             SupplyTarget = supplyTarget;
-            Initialize();
         }
 
-        public Inventory(CreatureCmp creatureCmp)
+        public Inventory(EcsWorld world, CreatureCmp creatureCmp) : this(world)
         {
             CreatureCmp = creatureCmp;
-            Initialize();
         }
 
-        private void Initialize()
+        private Inventory(EcsWorld world)
         {
+            this.world = world;
+            store = new ItemStore();
+            entity = world.Create(store);
+
             InventoryToAdd = new Dictionary<Item, int>();
             InventoryRequired = new Dictionary<Item, int>();
             inventoryReserved = new Dictionary<Item, int>();
-            inventoryFactWeight = new Dictionary<Item, int>();
+        }
+
+        public void Destroy()
+        {
+            if (world.IsAlive(entity) == false)
+                return;
+
+            world.Destroy(entity);
         }
 
         public void PopItemContainer(ItemContainer itemContainer)
@@ -66,14 +79,14 @@ namespace Technolithic
             int weight = itemContainer.FactWeight;
             List<ItemContainer> inventoryItemContainers = ItemItemContainerPair[item];
 
-            inventoryFactWeight[item] -= itemContainer.FactWeight;
+            store.Counts[item] -= itemContainer.FactWeight;
 
             if (CountsInTotalResourcesChart)
                 GameplayScene.Instance.TotalResourcesChart.AddItem(item, -weight);
 
             inventoryItemContainers.Remove(itemContainer);
 
-            TotalItemsCount -= weight;
+            store.TotalCount -= weight;
 
             OnItemRemovedCallback?.Invoke(this, item, weight);
 
@@ -87,7 +100,7 @@ namespace Technolithic
 
             List<ItemContainer> inventoryItemContainers = ItemItemContainerPair[item];
 
-            inventoryFactWeight[item] -= weight;
+            store.Counts[item] -= weight;
 
             if (CountsInTotalResourcesChart)
                 GameplayScene.Instance.TotalResourcesChart.AddItem(item, -weight);
@@ -117,7 +130,7 @@ namespace Technolithic
                 }
             }
 
-            TotalItemsCount -= lastWeight;
+            store.TotalCount -= lastWeight;
 
             OnItemRemovedCallback?.Invoke(this, item, lastWeight);
 
@@ -150,13 +163,13 @@ namespace Technolithic
             if (CountsInTotalResourcesChart)
                 GameplayScene.Instance.TotalResourcesChart.AddItem(item, weight);
 
-            if (inventoryFactWeight.ContainsKey(item) == false)
+            if (store.Counts.ContainsKey(item) == false)
             {
-                inventoryFactWeight.Add(item, weight);
+                store.Counts.Add(item, weight);
             }
             else
             {
-                inventoryFactWeight[item] += weight;
+                store.Counts[item] += weight;
             }
 
             // Если инвентарь уже имеет предмет, то удаляем добавляемый itemContainer и прибавляем его общий вес к старому itemContainer
@@ -208,7 +221,7 @@ namespace Technolithic
                 ItemItemContainerPair.Add(item, new List<ItemContainer>() { newIC });
             }
 
-            TotalItemsCount += weight;
+            store.TotalCount += weight;
 
             OnItemAddedCallback?.Invoke(this, item, weight);
 
@@ -327,10 +340,10 @@ namespace Technolithic
 
         public int GetInventoryFactWeight(Item item)
         {
-            if (!inventoryFactWeight.ContainsKey(item))
+            if (!store.Counts.ContainsKey(item))
                 return 0;
 
-            return inventoryFactWeight[item];
+            return store.Counts[item];
         }
 
         public int GetAvailableItemCount(Item item)

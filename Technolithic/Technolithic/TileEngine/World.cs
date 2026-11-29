@@ -1,6 +1,7 @@
 ﻿using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
+using EcsWorld = Arch.Core.World;
 
 namespace Technolithic
 {
@@ -11,7 +12,7 @@ namespace Technolithic
 
         public PathTileGraph<Tile> PathTileGraph { get; private set; }
 
-        public TileItemStore TileItems { get; } = new TileItemStore();
+        public TileItemStore TileItems { get; }
 
         private Tile[,] tiles;
         private MChunk[,] chunks;
@@ -29,8 +30,10 @@ namespace Technolithic
         private Point tileMapCamMin = new Point();
         private Point tileMapCamMax = new Point();
 
-        public World(int width, int height, WorldSaveData worldSaveData)
+        public World(int width, int height, WorldSaveData worldSaveData, EcsWorld ecs)
         {
+            TileItems = new TileItemStore(ecs);
+
             if (worldSaveData != null)
             {
                 Width = worldSaveData.Width;

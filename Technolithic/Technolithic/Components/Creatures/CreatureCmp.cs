@@ -142,7 +142,7 @@ namespace Technolithic
             rechargeSlider = new Slider(16, 2, Color.Black, Color.Cyan);
             rechargeSlider.Active = false;
 
-            Inventory = new Inventory(this);
+            Inventory = new Inventory(GameplayScene.Instance.Ecs, this);
             Inventory.OnItemAddedCallback += ChangeCargoView;
             Inventory.OnItemRemovedCallback += ChangeCargoView;
 
@@ -673,6 +673,7 @@ namespace Technolithic
             }
 
             Inventory.ThrowCargo(Movement.CurrentTile);
+            Inventory.Destroy();
 
             CreatureEquipment.ThrowAllTools(Movement.CurrentTile);
             CreatureEquipment.ThrowClothing(Movement.CurrentTile);

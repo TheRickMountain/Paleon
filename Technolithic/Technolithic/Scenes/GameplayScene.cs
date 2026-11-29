@@ -1318,7 +1318,7 @@ namespace Technolithic
         // The tracker subscribes before Begin, so the items loaded with the world are registered too
         private void CreateWorld(WorldSaveData worldSaveData)
         {
-            World = new World(WorldSize, WorldSize, worldSaveData);
+            World = new World(WorldSize, WorldSize, worldSaveData, Ecs);
             new TileItemTracker(World.TileItems, WorldManager, TotalResourcesChart);
             World.Begin(worldSaveData);
         }

@@ -26,7 +26,7 @@ namespace Technolithic
         {
             Placement = new BuildingPlacement(buildingTemplate, direction);
 
-            Inventory = new Inventory(this);
+            Inventory = new Inventory(GameplayScene.Instance.Ecs, this);
             Inventory.CountsInTotalResourcesChart = false;
 
             Sprite = BuildingSprite.Create(buildingTemplate, Placement.Direction);
@@ -88,6 +88,8 @@ namespace Technolithic
             OnCompletedCallback?.Invoke(this, building);
             OnRemovedCallback?.Invoke(this);
 
+            Inventory.Destroy();
+
             return building;
         }
 
@@ -144,6 +146,7 @@ namespace Technolithic
             OnRemovedCallback?.Invoke(this);
 
             Inventory.OnItemAddedCallback -= OnItemAdded;
+            Inventory.Destroy();
         }
 
         public Tile GetApproachableTile(CreatureCmp creature) => Placement.GetReachableTile(creature);

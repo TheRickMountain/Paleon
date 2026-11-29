@@ -21,7 +21,7 @@
                        }
                    ],
     "movementSpeed":  3.5,
-    "canProtect":  false,
+    "carryCapacity":  4,
     "isWild":  false,
     "gender":  "F",
     "health":  50,

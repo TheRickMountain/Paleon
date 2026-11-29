@@ -18,7 +18,6 @@
                        }
                    ],
     "movementSpeed":  3.7,
-    "canProtect":  false,
     "isWild":  false,
     "gender":  "F",
     "health":  25,

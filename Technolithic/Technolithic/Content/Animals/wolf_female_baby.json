@@ -19,7 +19,6 @@
                               "TamedForm":  "dog_female_baby",
                               "Chance":  100
                           },
-    "canProtect":  true,
     "isWild":  true,
     "gender":  "F",
     "health":  30,

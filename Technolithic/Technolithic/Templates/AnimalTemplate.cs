@@ -31,7 +31,6 @@ namespace Technolithic
         public MyTexture SleepTexture { get; private set; }
 
         public float MovementSpeed { get; private set; }
-        public bool CanProtect { get; private set; }
 
         public int Health { get; private set; }
         public int Hunger { get; private set; }
@@ -78,8 +77,6 @@ namespace Technolithic
             Name = Localization.GetLocalizedText(JObject["key"].Value<string>());
 
             AgeState = (AgeState)Enum.Parse(typeof(AgeState), JObject["AgeState"].Value<string>());
-
-            CanProtect = JObject["canProtect"].Value<bool>();
 
             IsWild = JObject["isWild"].Value<bool>();
             IsPet = JObject["isPet"].IsNullOrEmpty() ? false : JObject["isPet"].Value<bool>();

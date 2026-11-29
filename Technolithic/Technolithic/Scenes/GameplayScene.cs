@@ -1380,7 +1380,7 @@ namespace Technolithic
             saveManager.Data.IrrigationCanalsToCheck = new List<Point>();
             foreach (var tile in irrigationCanalsToCheck)
             {
-                saveManager.Data.IrrigationCanalsToCheck.Add(new Point(tile.X, tile.Y));
+                saveManager.Data.IrrigationCanalsToCheck.Add(tile.ToPoint());
             }
 
             saveManager.Data.BuildingSaveDatas = new List<BuildingSaveData>();

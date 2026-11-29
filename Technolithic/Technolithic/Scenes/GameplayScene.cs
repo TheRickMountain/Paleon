@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using EcsWorld = Arch.Core.World;
 
 namespace Technolithic
 {
@@ -55,7 +56,9 @@ namespace Technolithic
 
         public static WorldManager WorldManager { get; private set; }
 
-        public World World { get; private set; } 
+        public World World { get; private set; }
+
+        public EcsWorld Ecs { get; private set; }
 
         private Layer entityLayer;
         public Layer CreatureLayer { get; private set; }
@@ -121,6 +124,8 @@ namespace Technolithic
             OnGameMenu = false;
 
             Instance = this;
+
+            Ecs = EcsWorld.Create();
 
             entityLayer = CreateLayer("Entity");
             entityLayer.Entities.SortByYAxisWhenAdded = true;
@@ -1451,6 +1456,8 @@ namespace Technolithic
             _overlayRenderTarget = null;
 
             Engine.Instance.OnScreenSizeChanged -= OnScreenSizeChangedCallback;
+
+            EcsWorld.Destroy(Ecs);
         }
 
     }

@@ -79,9 +79,9 @@ namespace Technolithic
 
             int weightToTake;
 
-            if (tileAvailableWeight > 4)
+            if (tileAvailableWeight > creature.CarryCapacity)
             {
-                weightToTake = 4;
+                weightToTake = creature.CarryCapacity;
             }
             else
             {

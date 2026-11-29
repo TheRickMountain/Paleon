@@ -91,9 +91,9 @@ namespace Technolithic
 
             int weightToTake;
 
-            if(storageAvailableWeight > 4)
+            if(storageAvailableWeight > creature.CarryCapacity)
             {
-                weightToTake = 4;
+                weightToTake = creature.CarryCapacity;
             }
             else
             {

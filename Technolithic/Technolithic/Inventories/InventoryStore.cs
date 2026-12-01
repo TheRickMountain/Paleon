@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.Xna.Framework;
+using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
@@ -18,6 +19,7 @@ namespace Technolithic
             public int TotalCount;
             public int TotalExpected;
             public int TransfersCount;
+            public Point Position;
             public readonly List<int> Zones = new List<int>();
             public readonly List<ItemSlot> Slots = new List<ItemSlot>();
         }
@@ -90,6 +92,7 @@ namespace Technolithic
             record.TotalCount = 0;
             record.TotalExpected = 0;
             record.TransfersCount = 0;
+            record.Position = Point.Zero;
 
             return new InventoryId(index, record.Generation);
         }
@@ -134,6 +137,17 @@ namespace Technolithic
             InventoryPriority.CheckLevel(level);
 
             Get(id).Level = level;
+        }
+
+        // A tile position used to estimate trip lengths
+        public void SetPosition(InventoryId id, Point position)
+        {
+            Get(id).Position = position;
+        }
+
+        public Point GetPosition(InventoryId id)
+        {
+            return Get(id).Position;
         }
 
         public void SetZones(InventoryId id, ReadOnlySpan<int> newZones)
@@ -407,6 +421,22 @@ namespace Technolithic
 
             if (zones.TryGetValue(zone, out ZoneIndex index))
                 index.CopyReceivers(item, result);
+        }
+
+        public void FindGivenItems(int zone, List<Item> result)
+        {
+            result.Clear();
+
+            if (zones.TryGetValue(zone, out ZoneIndex index))
+                index.CopyGivenItems(result);
+        }
+
+        public void FindWantedItems(int zone, List<Item> result)
+        {
+            result.Clear();
+
+            if (zones.TryGetValue(zone, out ZoneIndex index))
+                index.CopyWantedItems(result);
         }
 
         public void FindStorages(int zone, List<InventoryId> result)

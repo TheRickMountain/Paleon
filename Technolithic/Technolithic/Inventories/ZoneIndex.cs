@@ -14,10 +14,12 @@ namespace Technolithic
         public void AddGiver(Item item, InventoryId id) => Add(givers, item, id);
         public void RemoveGiver(Item item, InventoryId id) => Remove(givers, item, id);
         public void CopyGivers(Item item, List<InventoryId> result) => Copy(givers, item, result);
+        public void CopyGivenItems(List<Item> result) => result.AddRange(givers.Keys);
 
         public void AddReceiver(Item item, InventoryId id) => Add(receivers, item, id);
         public void RemoveReceiver(Item item, InventoryId id) => Remove(receivers, item, id);
         public void CopyReceivers(Item item, List<InventoryId> result) => Copy(receivers, item, result);
+        public void CopyWantedItems(List<Item> result) => result.AddRange(receivers.Keys);
 
         public void AddStorage(InventoryId id) => storages.Add(id);
         public void RemoveStorage(InventoryId id) => storages.Remove(id);

@@ -21,6 +21,7 @@ namespace Technolithic
             public int TotalLegacyExpected;
             public int TransfersCount;
             public Point Position;
+            public object Tag;
             public readonly List<int> Zones = new List<int>();
             public readonly List<ItemSlot> Slots = new List<ItemSlot>();
         }
@@ -70,7 +71,8 @@ namespace Technolithic
 
         #region Inventories
 
-        public InventoryId Create(InventoryRole role, int level = 0)
+        // The tag lets the owner find its object by the id, the store never looks inside it
+        public InventoryId Create(InventoryRole role, int level = 0, object tag = null)
         {
             InventoryPriority.CheckLevel(level);
 
@@ -99,6 +101,7 @@ namespace Technolithic
             record.TotalLegacyExpected = 0;
             record.TransfersCount = 0;
             record.Position = Point.Zero;
+            record.Tag = tag;
 
             return new InventoryId(index, record.Generation);
         }
@@ -116,6 +119,7 @@ namespace Technolithic
             Unlist(id, record);
 
             record.IsAlive = false;
+            record.Tag = null;
             record.Zones.Clear();
             record.Slots.Clear();
             freeInventories.Push(id.Index);
@@ -124,6 +128,11 @@ namespace Technolithic
         public bool Exists(InventoryId id)
         {
             return TryGet(id, out _);
+        }
+
+        public object GetTag(InventoryId id)
+        {
+            return Get(id).Tag;
         }
 
         public InventoryRole GetRole(InventoryId id)
@@ -446,7 +455,9 @@ namespace Technolithic
             return CreateTransfer(from, to, item, count);
         }
 
-        public void PickUp(TransferId transferId, InventoryId hands)
+        // Returns how many were picked up. Promised items may have spoiled meanwhile: the carrier takes what is left,
+        // the target stops expecting the rest, and a transfer with nothing left is closed
+        public int PickUp(TransferId transferId, InventoryId hands)
         {
             TransferRecord transfer = Get(transferId);
 
@@ -457,17 +468,36 @@ namespace Technolithic
             InventoryRecord handsRecord = GetWithRole(hands, InventoryRole.Hands);
             ItemSlot fromSlot = FindSlot(fromRecord, transfer.Item);
 
+            int promisedToOthers = fromSlot.Reserved - transfer.Count;
+            int picked = Math.Min(transfer.Count, Math.Max(0, fromSlot.Count - promisedToOthers));
+
             fromSlot.Reserved -= transfer.Count;
             fromRecord.TransfersCount--;
 
-            MoveItems(transfer.From, fromRecord, fromSlot, hands, handsRecord, transfer.Count);
+            if (picked < transfer.Count)
+                ReleaseExpectation(transfer, transfer.Count - picked);
+
+            if (picked == 0)
+            {
+                UpdateListing(transfer.From, fromRecord, fromSlot);
+                Get(transfer.To).TransfersCount--;
+                FreeTransfer(transferId, transfer);
+                return 0;
+            }
+
+            MoveItems(transfer.From, fromRecord, fromSlot, hands, handsRecord, picked);
 
             handsRecord.TransfersCount++;
+            transfer.Count = picked;
             transfer.Hands = hands;
             transfer.State = TransferState.Carried;
+
+            return picked;
         }
 
-        public void Deliver(TransferId transferId, InventoryId hands)
+        // Returns how many were delivered. The target may have changed on the way (a smaller storage, a forbidden item,
+        // less demand): only what still fits goes in, the rest stays in the hands
+        public int Deliver(TransferId transferId, InventoryId hands)
         {
             TransferRecord transfer = Get(transferId);
 
@@ -477,16 +507,24 @@ namespace Technolithic
             InventoryRecord toRecord = Get(transfer.To);
             InventoryRecord handsRecord = Get(hands);
             ItemSlot toSlot = FindSlot(toRecord, transfer.Item);
+            ItemSlot handsSlot = FindSlot(handsRecord, transfer.Item);
+
+            int inHands = handsSlot == null ? 0 : handsSlot.Count - handsSlot.Reserved;
+            int delivered = Math.Min(Math.Min(transfer.Count, inHands), SpaceOnDelivery(toRecord, toSlot, transfer.Count));
 
             toSlot.Expected -= transfer.Count;
             toRecord.TotalExpected -= transfer.Count;
 
-            MoveItems(hands, handsRecord, GetAvailableSlot(handsRecord, transfer.Item, transfer.Count),
-                transfer.To, toRecord, transfer.Count);
+            if (delivered > 0)
+                MoveItems(hands, handsRecord, handsSlot, transfer.To, toRecord, delivered);
+            else
+                UpdateListing(transfer.To, toRecord, toSlot);
 
             toRecord.TransfersCount--;
             handsRecord.TransfersCount--;
             FreeTransfer(transferId, transfer);
+
+            return delivered;
         }
 
         // Carried items stay in the hands: the caller drops them or takes them elsewhere
@@ -527,18 +565,55 @@ namespace Technolithic
 
             for (int i = 0; i < transfers.Count; i++)
             {
-                TransferRecord transfer = transfers[i];
-
-                if (transfer.IsAlive == false)
-                    continue;
-
-                bool isInvolved = transfer.To == id
-                    || (transfer.State == TransferState.Reserved && transfer.From == id)
-                    || (transfer.State == TransferState.Carried && transfer.Hands == id);
-
-                if (isInvolved)
-                    Cancel(new TransferId(i, transfer.Generation));
+                if (IsInvolved(transfers[i], id))
+                    Cancel(new TransferId(i, transfers[i].Generation));
             }
+        }
+
+        // Transfers that still hold a promise on this inventory: its items, its space or its hands
+        public void GetTransfers(InventoryId id, List<TransferId> result)
+        {
+            Get(id);
+            result.Clear();
+
+            for (int i = 0; i < transfers.Count; i++)
+            {
+                if (IsInvolved(transfers[i], id))
+                    result.Add(new TransferId(i, transfers[i].Generation));
+            }
+        }
+
+        public TransferInfo GetTransfer(TransferId transferId)
+        {
+            TransferRecord transfer = Get(transferId);
+
+            return new TransferInfo(transfer.From, transfer.To, transfer.Hands, transfer.Item, transfer.Count,
+                transfer.State == TransferState.Carried);
+        }
+
+        public int ReservedByTransfers(InventoryId id, Item item)
+        {
+            return FindSlot(Get(id), item)?.Reserved ?? 0;
+        }
+
+        public int ExpectedByTransfers(InventoryId id, Item item)
+        {
+            return FindSlot(Get(id), item)?.Expected ?? 0;
+        }
+
+        public int TotalReservedByTransfers(InventoryId id)
+        {
+            int total = 0;
+
+            foreach (ItemSlot slot in Get(id).Slots)
+                total += slot.Reserved;
+
+            return total;
+        }
+
+        public int TotalExpectedByTransfers(InventoryId id)
+        {
+            return Get(id).TotalExpected;
         }
 
         public bool Exists(TransferId transferId)
@@ -624,6 +699,45 @@ namespace Technolithic
 
             UpdateListing(from, fromRecord, fromSlot);
             UpdateListing(to, toRecord, toSlot);
+        }
+
+        private static bool IsInvolved(TransferRecord transfer, InventoryId id)
+        {
+            if (transfer.IsAlive == false)
+                return false;
+
+            return transfer.To == id
+                || (transfer.State == TransferState.Reserved && transfer.From == id)
+                || (transfer.State == TransferState.Carried && transfer.Hands == id);
+        }
+
+        private void ReleaseExpectation(TransferRecord transfer, int count)
+        {
+            InventoryRecord toRecord = Get(transfer.To);
+            ItemSlot toSlot = FindSlot(toRecord, transfer.Item);
+
+            toSlot.Expected -= count;
+            toRecord.TotalExpected -= count;
+
+            UpdateListing(transfer.To, toRecord, toSlot);
+        }
+
+        // Free space counting this transfer's own expectation as available
+        private static int SpaceOnDelivery(InventoryRecord record, ItemSlot slot, int count)
+        {
+            switch (record.Role)
+            {
+                case InventoryRole.Building:
+                    return Math.Max(0, slot.Wanted - slot.Count - (slot.AllExpected - count));
+                case InventoryRole.Storage:
+                    if (slot.IsAllowed == false)
+                        return 0;
+
+                    int expected = record.TotalExpected - count + Math.Max(0, record.TotalLegacyExpected);
+                    return Math.Max(0, record.Capacity - record.TotalCount - expected);
+                default:
+                    return int.MaxValue;
+            }
         }
 
         private static int FreeSpace(InventoryRecord record, ItemSlot slot)

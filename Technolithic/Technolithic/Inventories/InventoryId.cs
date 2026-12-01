@@ -14,4 +14,7 @@
 
         public bool IsNone => Generation == 0;
     }
+
+    public readonly record struct TransferInfo(InventoryId From, InventoryId To, InventoryId Hands, Item Item, int Count,
+        bool IsCarried);
 }

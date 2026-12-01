@@ -627,16 +627,7 @@ namespace Technolithic
             settlerSaveData.BodyTextureId = settlerInfo.BodyTextureId;
             settlerSaveData.HairTextureId = settlerInfo.HairTextureId;
 
-            settlerSaveData.InventoryItems = new List<Tuple<int, int, float>>();
-            foreach (var kvp in Inventory.ItemItemContainerPair)
-            {
-                List<ItemContainer> itemContainers = kvp.Value;
-
-                foreach (var itemContainer in itemContainers)
-                {
-                    settlerSaveData.InventoryItems.Add(Tuple.Create(itemContainer.Item.Id, itemContainer.FactWeight, itemContainer.Durability));
-                }
-            }
+            settlerSaveData.InventoryItems = Inventory.GetItemsSaveData() ?? new List<Tuple<int, int, float>>();
 
             settlerSaveData.Hunger = CreatureStats.Hunger.CurrentValue;
             settlerSaveData.Health = CreatureStats.Health.CurrentValue;

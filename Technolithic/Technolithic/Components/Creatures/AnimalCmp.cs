@@ -949,16 +949,7 @@ namespace Technolithic
                 creatureSaveData.LaborTypePriorityPair.Add(kvp.Key, kvp.Value);
             }
 
-            creatureSaveData.InventoryItems = new List<Tuple<int, int, float>>();
-            foreach (var kvp in Inventory.ItemItemContainerPair)
-            {
-                List<ItemContainer> itemContainers = kvp.Value;
-
-                foreach (var itemContainer in itemContainers)
-                {
-                    creatureSaveData.InventoryItems.Add(Tuple.Create(itemContainer.Item.Id, itemContainer.FactWeight, itemContainer.Durability));
-                }
-            }
+            creatureSaveData.InventoryItems = Inventory.GetItemsSaveData() ?? new List<Tuple<int, int, float>>();
 
             creatureSaveData.Hunger = CreatureStats.Hunger.CurrentValue;
             creatureSaveData.Health = CreatureStats.Health.CurrentValue;

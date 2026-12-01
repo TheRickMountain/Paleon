@@ -38,9 +38,8 @@ namespace Technolithic
             listViewScript.Clear();
 
             // Устанавливаем новые количества для предметов
-            foreach(var kvp in inventory.ItemItemContainerPair)
+            foreach(Item item in inventory.GetItems())
             {
-                Item item = kvp.Key;
                 int factWeight = inventory.GetInventoryFactWeight(item);
                 if (factWeight > 0)
                 {

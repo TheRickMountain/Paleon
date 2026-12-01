@@ -151,7 +151,7 @@ namespace Technolithic
                                 break;
                         }
 
-                        Inventory.ItemItemContainerPair.Add(item, new List<ItemContainer>());
+                        Inventory.SetStorageAllowed(item, filters[item]);
                     }
                 }
             }
@@ -289,9 +289,8 @@ namespace Technolithic
                 image.Active = false;
 
             int count = 0;
-            foreach (var kvp in Inventory.ItemItemContainerPair)
+            foreach (Item item in Inventory.GetItems())
             {
-                Item item = kvp.Key;
                 int weight = Inventory.GetInventoryFactWeight(item);
 
                 // Если предмета нету в инвентаре, то не отображаем его

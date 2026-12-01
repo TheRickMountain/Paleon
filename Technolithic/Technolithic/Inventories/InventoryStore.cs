@@ -376,6 +376,13 @@ namespace Technolithic
             return Get(id).TotalLegacyExpected;
         }
 
+        public int CanTake(InventoryId id, Item item)
+        {
+            ItemSlot slot = FindSlot(Get(id), item);
+
+            return slot == null ? 0 : slot.Count - slot.Reserved;
+        }
+
         // Takes in take order and lists the taken stacks. Items under the old reservation can be taken,
         // items promised to a transfer can't
         public void Take(InventoryId id, Item item, int count, List<ItemStack> taken)

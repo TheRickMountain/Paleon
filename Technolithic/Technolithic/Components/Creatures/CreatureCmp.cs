@@ -138,7 +138,7 @@ namespace Technolithic
             rechargeSlider = new Slider(16, 2, Color.Black, Color.Cyan);
             rechargeSlider.Active = false;
 
-            Inventory = new Inventory(this);
+            Inventory = new Inventory(GameplayScene.Instance.World.Inventories, this);
             Inventory.OnItemAddedCallback += ChangeCargoView;
             Inventory.OnItemRemovedCallback += ChangeCargoView;
 
@@ -601,16 +601,7 @@ namespace Technolithic
 
         private void ChangeCargoView(Inventory senderInventory, Item item, int weight)
         {
-            Item itemToShow = null;
-            foreach(var kvp in Inventory.ItemItemContainerPair)
-            {
-                int factWeight = Inventory.GetInventoryFactWeight(kvp.Key);
-                if(factWeight > 0)
-                {
-                    itemToShow = kvp.Key;
-                    break;
-                }
-            }
+            Item itemToShow = Inventory.GetFirstItem();
 
             if (itemToShow != null)
             {
@@ -694,6 +685,8 @@ namespace Technolithic
             Movement.UnregisterOnDirectionChangedCallback(ChangeDirection);
 
             OnCreatureDieCallback?.Invoke(this);
+
+            Inventory.Release();
         }
 
         public void WakeUp()

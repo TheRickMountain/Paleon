@@ -15,6 +15,8 @@ namespace Technolithic
 
         public InventoryLocator InventoryLocator { get; }
 
+        public TripPlanner TripPlanner { get; }
+
         public TileItemStore TileItems { get; }
 
         private Tile[,] tiles;
@@ -36,6 +38,7 @@ namespace Technolithic
         public World(int width, int height, WorldSaveData worldSaveData)
         {
             InventoryLocator = new InventoryLocator(Inventories);
+            TripPlanner = new TripPlanner(Inventories);
             TileItems = new TileItemStore(Inventories, InventoryLocator);
 
             if (worldSaveData != null)

@@ -81,8 +81,7 @@ namespace Technolithic
         
         private HaulLabor haulLabor = new HaulLabor();
         private DestructLabor destructLabor = new DestructLabor();
-        private SupplyFromStorageLabor supplyStorageLabor = new SupplyFromStorageLabor();
-        private SupplyFromTileLabor supplyFromTileLabor = new SupplyFromTileLabor();
+        private SupplyLabor supplyLabor = new SupplyLabor();
         private FishLabor fishLabor = new FishLabor();
         private EmptyFishTrapLabor emptyFishTrapLabor = new EmptyFishTrapLabor();
         private EmptyBeeHiveLabor emptyBeeHiveLabor = new EmptyBeeHiveLabor();
@@ -117,21 +116,13 @@ namespace Technolithic
             LaborManager = new LaborManager();
             buildingManager = new BuildingManager();
 
-            haulLabor.Repeat = true;
-            haulLabor.IsMultiCreatureLabor = true;
             LaborManager.Add(haulLabor);
 
             destructLabor.Repeat = true;
             destructLabor.IsMultiCreatureLabor = true;
             LaborManager.Add(destructLabor);
 
-            supplyStorageLabor.Repeat = true;
-            supplyStorageLabor.IsMultiCreatureLabor = true;
-            LaborManager.Add(supplyStorageLabor);
-
-            supplyFromTileLabor.Repeat = true;
-            supplyFromTileLabor.IsMultiCreatureLabor = true;
-            LaborManager.Add(supplyFromTileLabor);
+            LaborManager.Add(supplyLabor);
 
             fishLabor.Repeat = true;
             fishLabor.IsMultiCreatureLabor = true;

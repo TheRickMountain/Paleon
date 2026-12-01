@@ -47,6 +47,7 @@ namespace Technolithic
         private readonly float extraStopRadius;
 
         private readonly List<Item> items = new List<Item>();
+        private readonly List<Item> givenItems = new List<Item>();
         private readonly List<InventoryId> found = new List<InventoryId>();
         private readonly List<InventoryId> storages = new List<InventoryId>();
         private readonly List<InventoryId> nearby = new List<InventoryId>();
@@ -71,9 +72,17 @@ namespace Technolithic
             options.Clear();
 
             store.FindWantedItems(zone, items);
+            store.FindGivenItems(zone, givenItems);
+
+            if (items.Count == 0 || givenItems.Count == 0)
+                return false;
 
             foreach (Item item in items)
             {
+                // Givers are piles, producers and storages: always below any building
+                if (givenItems.Contains(item) == false)
+                    continue;
+
                 store.FindReceivers(zone, item, found);
 
                 foreach (InventoryId target in found)

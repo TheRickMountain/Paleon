@@ -1393,7 +1393,7 @@ namespace Technolithic
 
                                                     storage.SetAllowanceMode(BuildingSaveDataForCopy.AllowanceMode);
                                                     storage.CurrentCapacity = BuildingSaveDataForCopy.StorageCapacity;
-                                                    storage.SetPriority(BuildingSaveDataForCopy.StoragePriority);
+                                                    storage.SetPriority(BuildingSaveDataForCopy.InventoryLevel ?? InventoryPriority.DefaultLevel);
                                                 }
                                             }
                                             break;

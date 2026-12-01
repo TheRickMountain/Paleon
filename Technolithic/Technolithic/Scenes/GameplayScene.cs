@@ -294,6 +294,7 @@ namespace Technolithic
                         constructionSite.ConstructionProgress = buildingSaveData.BuildingProgress;
 
                         LoadInventoryItems(constructionSite.Inventory, buildingSaveData.InventoryItems);
+                        LoadInventoryLevel(constructionSite.Inventory, buildingSaveData, isStorage: false);
 
                         continue;
                     }
@@ -359,7 +360,6 @@ namespace Technolithic
 
                                 storageBuildingCmp.SetAllowanceMode(buildingSaveData.AllowanceMode);
                                 storageBuildingCmp.CurrentCapacity = buildingSaveData.StorageCapacity;
-                                storageBuildingCmp.SetPriority(buildingSaveData.StoragePriority);
                             }
                             break;
                         case BuildingType.Crafter:
@@ -472,6 +472,7 @@ namespace Technolithic
                     }
 
                     LoadInventoryItems(buildingCmp.Inventory, buildingSaveData.InventoryItems);
+                    LoadInventoryLevel(buildingCmp.Inventory, buildingSaveData, buildingCmp is StorageBuildingCmp);
 
                     buildingCmp.Destruct = buildingSaveData.Destruct;
                 }
@@ -1207,6 +1208,15 @@ namespace Technolithic
             uiRootNode.Render();
 
             RenderManager.SpriteBatch.End();
+        }
+
+        // A save without the level keeps the template default; an older storage brings its priority from -4 to 4
+        private static void LoadInventoryLevel(Inventory inventory, BuildingSaveData saveData, bool isStorage)
+        {
+            if (saveData.InventoryLevel.HasValue)
+                inventory.SetLevel(saveData.InventoryLevel.Value);
+            else if (isStorage)
+                inventory.SetLevel(InventoryPriority.FromOldStoragePriority(saveData.StoragePriority));
         }
 
         private static void LoadInventoryItems(Inventory inventory, List<Tuple<int, int, float>> items)

@@ -72,7 +72,7 @@ namespace Technolithic
         #region Inventories
 
         // The tag lets the owner find its object by the id, the store never looks inside it
-        public InventoryId Create(InventoryRole role, int level = 0, object tag = null)
+        public InventoryId Create(InventoryRole role, int level = InventoryPriority.DefaultLevel, object tag = null)
         {
             InventoryPriority.CheckLevel(level);
 
@@ -138,6 +138,11 @@ namespace Technolithic
         public InventoryRole GetRole(InventoryId id)
         {
             return Get(id).Role;
+        }
+
+        public int GetLevel(InventoryId id)
+        {
+            return Get(id).Level;
         }
 
         public InventoryPriority GetPriority(InventoryId id)

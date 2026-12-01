@@ -109,6 +109,7 @@ namespace Technolithic
 
             Inventory = new Inventory(GameplayScene.Instance.World.Inventories, this);
             Inventory.CountsInTotalResourcesChart = false;
+            Inventory.SetLevel(buildingTemplate.InventoryLevel);
 
             Sprite = BuildingSprite.Create(buildingTemplate, Direction);
         }
@@ -682,6 +683,7 @@ namespace Technolithic
             buildingSaveData.Direction = Direction;
 
             buildingSaveData.InventoryItems = Inventory.GetItemsSaveData();
+            buildingSaveData.InventoryLevel = Inventory.Level;
 
             return buildingSaveData;
         }

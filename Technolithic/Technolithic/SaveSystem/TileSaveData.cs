@@ -14,6 +14,7 @@ namespace Technolithic
         public int WallId { get; set; } = -1;
         public int MarkType { get; set; }
         public List<Tuple<int, int, float>> InventoryItems { get; set; }
+        public int? PileLevel { get; set; }
         public float MoistureLevel { get; set; }
         public float FertilizerLevel { get; set; }
         public bool IrrigateFarmland { get; set; }

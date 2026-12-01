@@ -82,6 +82,9 @@ namespace Technolithic
 
         public bool Animated { get; private set; }
         public bool Rotatable { get; private set; }
+
+        // Delivery priority of the building from 1 to 9, the default for new buildings of this type
+        public int InventoryLevel { get; private set; }
         public bool Cloneable { get; private set; }
 
         public bool LetLight { get; private set; }
@@ -206,6 +209,10 @@ namespace Technolithic
             MovementSpeed = JObject["movementSpeed"].Value<int>();
 
             Range = JObject["range"].IsNullOrEmpty() ? 0 : JObject["range"].Value<int>();
+
+            InventoryLevel = JObject["inventoryLevel"].IsNullOrEmpty()
+                ? InventoryPriority.DefaultLevel
+                : Math.Clamp(JObject["inventoryLevel"].Value<int>(), InventoryPriority.MinLevel, InventoryPriority.MaxLevel);
 
             Cloneable = JObject["cloneable"].Value<bool>();
 

@@ -28,6 +28,8 @@ namespace Technolithic
         // A released inventory belongs to a removed owner: it reads as empty and ignores changes
         public bool IsReleased => Id.IsNone;
 
+        public int Level => IsReleased ? InventoryPriority.DefaultLevel : store.GetLevel(Id);
+
         public int TotalItemsCount => IsReleased ? 0 : store.TotalCount(Id);
         public int TotalReservedCount => IsReleased ? 0 : store.TotalLegacyReserved(Id) + store.TotalReservedByTransfers(Id);
         public int TotalItemToAddCount => IsReleased ? 0 : store.TotalLegacyExpected(Id) + store.TotalExpectedByTransfers(Id);

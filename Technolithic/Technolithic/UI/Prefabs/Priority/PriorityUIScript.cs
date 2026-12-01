@@ -14,7 +14,7 @@ namespace Technolithic
 
         private Dictionary<int, MNode> prioritiesNodesPair = new Dictionary<int, MNode>();
 
-        private int lastSelectedPriority = 0;
+        private int lastSelectedPriority = InventoryPriority.DefaultLevel;
 
         public PriorityUIScript() : base(true)
         {
@@ -27,7 +27,7 @@ namespace Technolithic
 
         public override void Begin()
         {
-            for (int i = 4; i >= -4; i--)
+            for (int i = InventoryPriority.MaxLevel; i >= InventoryPriority.MinLevel; i--)
             {
                 MNode node = CreateNode(i);
                 node.SetMetadata("Priority", i);

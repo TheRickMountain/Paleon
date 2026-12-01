@@ -18,6 +18,7 @@ namespace Technolithic
             public int Capacity;
             public int TotalCount;
             public int TotalExpected;
+            public int TotalLegacyExpected;
             public int TransfersCount;
             public Point Position;
             public readonly List<int> Zones = new List<int>();
@@ -31,12 +32,16 @@ namespace Technolithic
             public int Count;
             public int Reserved;
             public int Expected;
+            public int LegacyReserved;
+            public int LegacyExpected;
             public int Wanted;
             public bool IsAllowed;
             public bool IsListedAsGiver;
             public bool IsListedAsReceiver;
 
-            public int Available => Count - Reserved;
+            // Old tasks may push their one-sided counters below zero; that never adds items or space
+            public int Available => Math.Max(0, Count - Reserved - Math.Max(0, LegacyReserved));
+            public int AllExpected => Expected + Math.Max(0, LegacyExpected);
         }
 
         private enum TransferState
@@ -91,6 +96,7 @@ namespace Technolithic
             record.Capacity = 0;
             record.TotalCount = 0;
             record.TotalExpected = 0;
+            record.TotalLegacyExpected = 0;
             record.TransfersCount = 0;
             record.Position = Point.Zero;
 
@@ -250,7 +256,7 @@ namespace Technolithic
 
         public int Expected(InventoryId id, Item item)
         {
-            return FindSlot(Get(id), item)?.Expected ?? 0;
+            return FindSlot(Get(id), item)?.AllExpected ?? 0;
         }
 
         public int TotalCount(InventoryId id)
@@ -270,6 +276,135 @@ namespace Technolithic
             ItemSlot slot = FindSlot(Get(id), item);
 
             return slot == null ? ReadOnlySpan<ItemStack>.Empty : CollectionsMarshal.AsSpan(slot.Stacks);
+        }
+
+        // Items the inventory holds now, in the order they first appeared in it
+        public void GetItems(InventoryId id, List<Item> result)
+        {
+            result.Clear();
+
+            foreach (ItemSlot slot in Get(id).Slots)
+            {
+                if (slot.Count > 0)
+                    result.Add(slot.Item);
+            }
+        }
+
+        // Lowers the durability of every stack; stacks that reach zero are removed and listed in spoiled
+        public void Decay(InventoryId id, Item item, float amount, List<ItemStack> spoiled)
+        {
+            if (amount < 0)
+                throw new ArgumentOutOfRangeException(nameof(amount));
+
+            InventoryRecord record = Get(id);
+            ItemSlot slot = FindSlot(record, item);
+
+            if (slot == null || slot.Count == 0)
+                return;
+
+            for (int i = 0; i < slot.Stacks.Count; i++)
+            {
+                ItemStack stack = slot.Stacks[i];
+                float durability = stack.Durability - amount;
+
+                if (durability > 0)
+                {
+                    slot.Stacks[i] = stack with { Durability = durability };
+                    continue;
+                }
+
+                spoiled.Add(stack with { Durability = 0 });
+                slot.Stacks.RemoveAt(i);
+                slot.Count -= stack.Count;
+                record.TotalCount -= stack.Count;
+                i--;
+            }
+
+            UpdateListing(id, record, slot);
+        }
+
+        #endregion
+
+        #region Legacy: old tasks, removed when they move to transfers
+
+        // Old tasks reserve and expect one side at a time and take the reserved items before releasing them.
+        // The index sees these counters, so new trips don't take what an old task has promised
+
+        public void AdjustLegacyReserved(InventoryId id, Item item, int delta)
+        {
+            InventoryRecord record = Get(id);
+            ItemSlot slot = GetOrCreateSlot(record, item);
+
+            slot.LegacyReserved += delta;
+
+            UpdateListing(id, record, slot);
+        }
+
+        public void AdjustLegacyExpected(InventoryId id, Item item, int delta)
+        {
+            InventoryRecord record = Get(id);
+            ItemSlot slot = GetOrCreateSlot(record, item);
+
+            slot.LegacyExpected += delta;
+            record.TotalLegacyExpected += delta;
+
+            UpdateListing(id, record, slot);
+        }
+
+        public int LegacyReserved(InventoryId id, Item item)
+        {
+            return FindSlot(Get(id), item)?.LegacyReserved ?? 0;
+        }
+
+        public int LegacyExpected(InventoryId id, Item item)
+        {
+            return FindSlot(Get(id), item)?.LegacyExpected ?? 0;
+        }
+
+        public int TotalLegacyReserved(InventoryId id)
+        {
+            int total = 0;
+
+            foreach (ItemSlot slot in Get(id).Slots)
+                total += slot.LegacyReserved;
+
+            return total;
+        }
+
+        public int TotalLegacyExpected(InventoryId id)
+        {
+            return Get(id).TotalLegacyExpected;
+        }
+
+        // Takes in take order and lists the taken stacks. Items under the old reservation can be taken,
+        // items promised to a transfer can't
+        public void Take(InventoryId id, Item item, int count, List<ItemStack> taken)
+        {
+            CheckCount(count);
+
+            InventoryRecord record = Get(id);
+            ItemSlot slot = FindSlot(record, item);
+            int canTake = slot == null ? 0 : slot.Count - slot.Reserved;
+
+            if (canTake < count)
+                throw new InvalidOperationException($"Not enough {item.Name} to take: {canTake} of {count}");
+
+            int left = count;
+
+            while (left > 0)
+            {
+                ItemStack first = slot.Stacks[0];
+                int part = Math.Min(first.Count, left);
+
+                taken.Add(first with { Count = part });
+                ItemStacking.RemoveInTakeOrder(slot.Stacks, part);
+                left -= part;
+            }
+
+            slot.Count -= count;
+            record.TotalCount -= count;
+
+            UpdateListing(id, record, slot);
         }
 
         #endregion
@@ -473,9 +608,13 @@ namespace Technolithic
             switch (record.Role)
             {
                 case InventoryRole.Building:
-                    return Math.Max(0, slot.Wanted - slot.Count - slot.Expected);
+                    return Math.Max(0, slot.Wanted - slot.Count - slot.AllExpected);
                 case InventoryRole.Storage:
-                    return slot.IsAllowed ? Math.Max(0, record.Capacity - record.TotalCount - record.TotalExpected) : 0;
+                    if (slot.IsAllowed == false)
+                        return 0;
+
+                    int expected = record.TotalExpected + Math.Max(0, record.TotalLegacyExpected);
+                    return Math.Max(0, record.Capacity - record.TotalCount - expected);
                 default:
                     return 0;
             }

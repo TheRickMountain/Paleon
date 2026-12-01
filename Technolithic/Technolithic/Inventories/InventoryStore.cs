@@ -1,0 +1,697 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+
+namespace Technolithic
+{
+    // Items of every inventory: piles, producers, storages, buildings and creature hands.
+    // Owners keep only an InventoryId. The zone index changes inside the same operations, nothing is raised outside
+    public class InventoryStore
+    {
+        private class InventoryRecord
+        {
+            public int Generation;
+            public bool IsAlive;
+            public InventoryRole Role;
+            public int Level;
+            public int Capacity;
+            public int TotalCount;
+            public int TotalExpected;
+            public int TransfersCount;
+            public readonly List<int> Zones = new List<int>();
+            public readonly List<ItemSlot> Slots = new List<ItemSlot>();
+        }
+
+        private class ItemSlot
+        {
+            public Item Item;
+            public readonly List<ItemStack> Stacks = new List<ItemStack>();
+            public int Count;
+            public int Reserved;
+            public int Expected;
+            public int Wanted;
+            public bool IsAllowed;
+            public bool IsListedAsGiver;
+            public bool IsListedAsReceiver;
+
+            public int Available => Count - Reserved;
+        }
+
+        private enum TransferState
+        {
+            Reserved,
+            Carried
+        }
+
+        private class TransferRecord
+        {
+            public int Generation;
+            public bool IsAlive;
+            public InventoryId From;
+            public InventoryId To;
+            public InventoryId Hands;
+            public Item Item;
+            public int Count;
+            public TransferState State;
+        }
+
+        private readonly List<InventoryRecord> inventories = new List<InventoryRecord>();
+        private readonly Stack<int> freeInventories = new Stack<int>();
+        private readonly List<TransferRecord> transfers = new List<TransferRecord>();
+        private readonly Stack<int> freeTransfers = new Stack<int>();
+        private readonly Dictionary<int, ZoneIndex> zones = new Dictionary<int, ZoneIndex>();
+
+        #region Inventories
+
+        public InventoryId Create(InventoryRole role, int level = 0)
+        {
+            InventoryPriority.CheckLevel(level);
+
+            int index;
+            InventoryRecord record;
+
+            if (freeInventories.Count > 0)
+            {
+                index = freeInventories.Pop();
+                record = inventories[index];
+            }
+            else
+            {
+                index = inventories.Count;
+                record = new InventoryRecord();
+                inventories.Add(record);
+            }
+
+            record.Generation++;
+            record.IsAlive = true;
+            record.Role = role;
+            record.Level = level;
+            record.Capacity = 0;
+            record.TotalCount = 0;
+            record.TotalExpected = 0;
+            record.TransfersCount = 0;
+
+            return new InventoryId(index, record.Generation);
+        }
+
+        public void Destroy(InventoryId id)
+        {
+            InventoryRecord record = Get(id);
+
+            if (record.TotalCount > 0)
+                throw new InvalidOperationException("Move the items out before destroying the inventory");
+
+            if (record.TransfersCount > 0)
+                throw new InvalidOperationException("Cancel the transfers before destroying the inventory");
+
+            Unlist(id, record);
+
+            record.IsAlive = false;
+            record.Zones.Clear();
+            record.Slots.Clear();
+            freeInventories.Push(id.Index);
+        }
+
+        public bool Exists(InventoryId id)
+        {
+            return TryGet(id, out _);
+        }
+
+        public InventoryRole GetRole(InventoryId id)
+        {
+            return Get(id).Role;
+        }
+
+        public InventoryPriority GetPriority(InventoryId id)
+        {
+            InventoryRecord record = Get(id);
+
+            return new InventoryPriority(record.Role, record.Level);
+        }
+
+        public void SetLevel(InventoryId id, int level)
+        {
+            InventoryPriority.CheckLevel(level);
+
+            Get(id).Level = level;
+        }
+
+        public void SetZones(InventoryId id, ReadOnlySpan<int> newZones)
+        {
+            InventoryRecord record = Get(id);
+
+            Unlist(id, record);
+
+            record.Zones.Clear();
+
+            foreach (int zone in newZones)
+            {
+                if (record.Zones.Contains(zone) == false)
+                    record.Zones.Add(zone);
+            }
+
+            Relist(id, record);
+        }
+
+        public void SetCapacity(InventoryId id, int capacity)
+        {
+            if (capacity < 0)
+                throw new ArgumentOutOfRangeException(nameof(capacity));
+
+            GetWithRole(id, InventoryRole.Storage).Capacity = capacity;
+        }
+
+        public void SetAllowed(InventoryId id, Item item, bool isAllowed)
+        {
+            InventoryRecord record = GetWithRole(id, InventoryRole.Storage);
+
+            GetOrCreateSlot(record, item).IsAllowed = isAllowed;
+        }
+
+        public void SetWanted(InventoryId id, Item item, int count)
+        {
+            if (count < 0)
+                throw new ArgumentOutOfRangeException(nameof(count));
+
+            InventoryRecord record = GetWithRole(id, InventoryRole.Building);
+            ItemSlot slot = GetOrCreateSlot(record, item);
+
+            slot.Wanted = count;
+
+            UpdateListing(id, record, slot);
+        }
+
+        #endregion
+
+        #region Items
+
+        public void Add(InventoryId id, Item item, int count, float durability)
+        {
+            CheckCount(count);
+
+            InventoryRecord record = Get(id);
+            ItemSlot slot = GetOrCreateSlot(record, item);
+
+            ItemStacking.Add(item, slot.Stacks, count, durability);
+            slot.Count += count;
+            record.TotalCount += count;
+
+            UpdateListing(id, record, slot);
+        }
+
+        public void Consume(InventoryId id, Item item, int count)
+        {
+            CheckCount(count);
+
+            InventoryRecord record = Get(id);
+            ItemSlot slot = GetAvailableSlot(record, item, count);
+
+            ItemStacking.RemoveFromStalest(slot.Stacks, count);
+            slot.Count -= count;
+            record.TotalCount -= count;
+
+            UpdateListing(id, record, slot);
+        }
+
+        public void Move(InventoryId from, InventoryId to, Item item, int count)
+        {
+            CheckCount(count);
+            CheckDifferent(from, to);
+
+            InventoryRecord fromRecord = Get(from);
+            InventoryRecord toRecord = Get(to);
+
+            MoveItems(from, fromRecord, GetAvailableSlot(fromRecord, item, count), to, toRecord, count);
+        }
+
+        public int Count(InventoryId id, Item item)
+        {
+            return FindSlot(Get(id), item)?.Count ?? 0;
+        }
+
+        public int Available(InventoryId id, Item item)
+        {
+            return FindSlot(Get(id), item)?.Available ?? 0;
+        }
+
+        public int Expected(InventoryId id, Item item)
+        {
+            return FindSlot(Get(id), item)?.Expected ?? 0;
+        }
+
+        public int TotalCount(InventoryId id)
+        {
+            return Get(id).TotalCount;
+        }
+
+        public int FreeSpace(InventoryId id, Item item)
+        {
+            InventoryRecord record = Get(id);
+
+            return FreeSpace(record, FindSlot(record, item));
+        }
+
+        public ReadOnlySpan<ItemStack> Stacks(InventoryId id, Item item)
+        {
+            ItemSlot slot = FindSlot(Get(id), item);
+
+            return slot == null ? ReadOnlySpan<ItemStack>.Empty : CollectionsMarshal.AsSpan(slot.Stacks);
+        }
+
+        #endregion
+
+        #region Transfers
+
+        public TransferId Reserve(InventoryId from, InventoryId to, Item item, int count)
+        {
+            CheckCount(count);
+            CheckDifferent(from, to);
+
+            InventoryRecord fromRecord = Get(from);
+            InventoryRecord toRecord = Get(to);
+            ItemSlot fromSlot = GetAvailableSlot(fromRecord, item, count);
+            ItemSlot toSlot = GetOrCreateSlot(toRecord, item);
+
+            if (HasLimitedSpace(toRecord.Role) && FreeSpace(toRecord, toSlot) < count)
+                throw new InvalidOperationException($"Not enough space for {item.Name}");
+
+            fromSlot.Reserved += count;
+            toSlot.Expected += count;
+            toRecord.TotalExpected += count;
+            fromRecord.TransfersCount++;
+            toRecord.TransfersCount++;
+
+            UpdateListing(from, fromRecord, fromSlot);
+            UpdateListing(to, toRecord, toSlot);
+
+            return CreateTransfer(from, to, item, count);
+        }
+
+        public void PickUp(TransferId transferId, InventoryId hands)
+        {
+            TransferRecord transfer = Get(transferId);
+
+            if (transfer.State != TransferState.Reserved)
+                throw new InvalidOperationException("The transfer is already picked up");
+
+            InventoryRecord fromRecord = Get(transfer.From);
+            InventoryRecord handsRecord = GetWithRole(hands, InventoryRole.Hands);
+            ItemSlot fromSlot = FindSlot(fromRecord, transfer.Item);
+
+            fromSlot.Reserved -= transfer.Count;
+            fromRecord.TransfersCount--;
+
+            MoveItems(transfer.From, fromRecord, fromSlot, hands, handsRecord, transfer.Count);
+
+            handsRecord.TransfersCount++;
+            transfer.Hands = hands;
+            transfer.State = TransferState.Carried;
+        }
+
+        public void Deliver(TransferId transferId, InventoryId hands)
+        {
+            TransferRecord transfer = Get(transferId);
+
+            if (transfer.State != TransferState.Carried || transfer.Hands != hands)
+                throw new InvalidOperationException("The transfer isn't carried by these hands");
+
+            InventoryRecord toRecord = Get(transfer.To);
+            InventoryRecord handsRecord = Get(hands);
+            ItemSlot toSlot = FindSlot(toRecord, transfer.Item);
+
+            toSlot.Expected -= transfer.Count;
+            toRecord.TotalExpected -= transfer.Count;
+
+            MoveItems(hands, handsRecord, GetAvailableSlot(handsRecord, transfer.Item, transfer.Count),
+                transfer.To, toRecord, transfer.Count);
+
+            toRecord.TransfersCount--;
+            handsRecord.TransfersCount--;
+            FreeTransfer(transferId, transfer);
+        }
+
+        // Carried items stay in the hands: the caller drops them or takes them elsewhere
+        public void Cancel(TransferId transferId)
+        {
+            TransferRecord transfer = Get(transferId);
+
+            if (transfer.State == TransferState.Reserved)
+            {
+                InventoryRecord fromRecord = Get(transfer.From);
+                ItemSlot fromSlot = FindSlot(fromRecord, transfer.Item);
+
+                fromSlot.Reserved -= transfer.Count;
+                fromRecord.TransfersCount--;
+
+                UpdateListing(transfer.From, fromRecord, fromSlot);
+            }
+            else
+            {
+                Get(transfer.Hands).TransfersCount--;
+            }
+
+            InventoryRecord toRecord = Get(transfer.To);
+            ItemSlot toSlot = FindSlot(toRecord, transfer.Item);
+
+            toSlot.Expected -= transfer.Count;
+            toRecord.TotalExpected -= transfer.Count;
+            toRecord.TransfersCount--;
+
+            UpdateListing(transfer.To, toRecord, toSlot);
+
+            FreeTransfer(transferId, transfer);
+        }
+
+        public void CancelTransfers(InventoryId id)
+        {
+            Get(id);
+
+            for (int i = 0; i < transfers.Count; i++)
+            {
+                TransferRecord transfer = transfers[i];
+
+                if (transfer.IsAlive == false)
+                    continue;
+
+                bool isInvolved = transfer.To == id
+                    || (transfer.State == TransferState.Reserved && transfer.From == id)
+                    || (transfer.State == TransferState.Carried && transfer.Hands == id);
+
+                if (isInvolved)
+                    Cancel(new TransferId(i, transfer.Generation));
+            }
+        }
+
+        public bool Exists(TransferId transferId)
+        {
+            return transferId.Index >= 0 && transferId.Index < transfers.Count
+                && transfers[transferId.Index].IsAlive
+                && transfers[transferId.Index].Generation == transferId.Generation;
+        }
+
+        #endregion
+
+        #region Zone index queries
+
+        public void FindGivers(int zone, Item item, List<InventoryId> result)
+        {
+            result.Clear();
+
+            if (zones.TryGetValue(zone, out ZoneIndex index))
+                index.CopyGivers(item, result);
+        }
+
+        public void FindReceivers(int zone, Item item, List<InventoryId> result)
+        {
+            result.Clear();
+
+            if (zones.TryGetValue(zone, out ZoneIndex index))
+                index.CopyReceivers(item, result);
+        }
+
+        public void FindStorages(int zone, List<InventoryId> result)
+        {
+            result.Clear();
+
+            if (zones.TryGetValue(zone, out ZoneIndex index))
+                index.CopyStorages(result);
+        }
+
+        #endregion
+
+        private void MoveItems(InventoryId from, InventoryRecord fromRecord, ItemSlot fromSlot,
+            InventoryId to, InventoryRecord toRecord, int count)
+        {
+            ItemSlot toSlot = GetOrCreateSlot(toRecord, fromSlot.Item);
+
+            ItemStacking.MoveFromStalest(fromSlot.Item, fromSlot.Stacks, toSlot.Stacks, count);
+
+            fromSlot.Count -= count;
+            fromRecord.TotalCount -= count;
+            toSlot.Count += count;
+            toRecord.TotalCount += count;
+
+            UpdateListing(from, fromRecord, fromSlot);
+            UpdateListing(to, toRecord, toSlot);
+        }
+
+        private static int FreeSpace(InventoryRecord record, ItemSlot slot)
+        {
+            if (slot == null)
+                return 0;
+
+            switch (record.Role)
+            {
+                case InventoryRole.Building:
+                    return Math.Max(0, slot.Wanted - slot.Count - slot.Expected);
+                case InventoryRole.Storage:
+                    return slot.IsAllowed ? Math.Max(0, record.Capacity - record.TotalCount - record.TotalExpected) : 0;
+                default:
+                    return 0;
+            }
+        }
+
+        private static bool HasLimitedSpace(InventoryRole role)
+        {
+            return role == InventoryRole.Building || role == InventoryRole.Storage;
+        }
+
+        private static bool CanGive(InventoryRole role)
+        {
+            return role == InventoryRole.Giver || role == InventoryRole.Storage;
+        }
+
+        // Storages aren't listed as receivers: their space is shared by all items, the planner checks it per storage
+        private void UpdateListing(InventoryId id, InventoryRecord record, ItemSlot slot)
+        {
+            bool shouldGive = CanGive(record.Role) && slot.Available > 0;
+
+            if (shouldGive != slot.IsListedAsGiver)
+            {
+                foreach (int zone in record.Zones)
+                {
+                    if (shouldGive)
+                        GetOrCreateZone(zone).AddGiver(slot.Item, id);
+                    else
+                        RemoveGiver(zone, slot.Item, id);
+                }
+
+                slot.IsListedAsGiver = shouldGive;
+            }
+
+            bool shouldReceive = record.Role == InventoryRole.Building && FreeSpace(record, slot) > 0;
+
+            if (shouldReceive != slot.IsListedAsReceiver)
+            {
+                foreach (int zone in record.Zones)
+                {
+                    if (shouldReceive)
+                        GetOrCreateZone(zone).AddReceiver(slot.Item, id);
+                    else
+                        RemoveReceiver(zone, slot.Item, id);
+                }
+
+                slot.IsListedAsReceiver = shouldReceive;
+            }
+        }
+
+        private void Unlist(InventoryId id, InventoryRecord record)
+        {
+            foreach (ItemSlot slot in record.Slots)
+            {
+                foreach (int zone in record.Zones)
+                {
+                    if (slot.IsListedAsGiver)
+                        RemoveGiver(zone, slot.Item, id);
+
+                    if (slot.IsListedAsReceiver)
+                        RemoveReceiver(zone, slot.Item, id);
+                }
+
+                slot.IsListedAsGiver = false;
+                slot.IsListedAsReceiver = false;
+            }
+
+            if (record.Role == InventoryRole.Storage)
+            {
+                foreach (int zone in record.Zones)
+                    RemoveStorage(zone, id);
+            }
+        }
+
+        private void Relist(InventoryId id, InventoryRecord record)
+        {
+            if (record.Role == InventoryRole.Storage)
+            {
+                foreach (int zone in record.Zones)
+                    GetOrCreateZone(zone).AddStorage(id);
+            }
+
+            foreach (ItemSlot slot in record.Slots)
+                UpdateListing(id, record, slot);
+        }
+
+        private ZoneIndex GetOrCreateZone(int zone)
+        {
+            if (zones.TryGetValue(zone, out ZoneIndex index) == false)
+            {
+                index = new ZoneIndex();
+                zones.Add(zone, index);
+            }
+
+            return index;
+        }
+
+        private void RemoveGiver(int zone, Item item, InventoryId id)
+        {
+            ZoneIndex index = zones[zone];
+            index.RemoveGiver(item, id);
+            DropIfEmpty(zone, index);
+        }
+
+        private void RemoveReceiver(int zone, Item item, InventoryId id)
+        {
+            ZoneIndex index = zones[zone];
+            index.RemoveReceiver(item, id);
+            DropIfEmpty(zone, index);
+        }
+
+        private void RemoveStorage(int zone, InventoryId id)
+        {
+            ZoneIndex index = zones[zone];
+            index.RemoveStorage(id);
+            DropIfEmpty(zone, index);
+        }
+
+        // Zone ids change with every wall, so empty zones are dropped to keep the index small
+        private void DropIfEmpty(int zone, ZoneIndex index)
+        {
+            if (index.IsEmpty)
+                zones.Remove(zone);
+        }
+
+        private static ItemSlot FindSlot(InventoryRecord record, Item item)
+        {
+            foreach (ItemSlot slot in record.Slots)
+            {
+                if (slot.Item == item)
+                    return slot;
+            }
+
+            return null;
+        }
+
+        private static ItemSlot GetOrCreateSlot(InventoryRecord record, Item item)
+        {
+            ItemSlot slot = FindSlot(record, item);
+
+            if (slot == null)
+            {
+                slot = new ItemSlot { Item = item };
+                record.Slots.Add(slot);
+            }
+
+            return slot;
+        }
+
+        private static ItemSlot GetAvailableSlot(InventoryRecord record, Item item, int count)
+        {
+            ItemSlot slot = FindSlot(record, item);
+
+            if (slot == null || slot.Available < count)
+                throw new InvalidOperationException($"Not enough {item.Name} available: {slot?.Available ?? 0} of {count}");
+
+            return slot;
+        }
+
+        private TransferId CreateTransfer(InventoryId from, InventoryId to, Item item, int count)
+        {
+            int index;
+            TransferRecord transfer;
+
+            if (freeTransfers.Count > 0)
+            {
+                index = freeTransfers.Pop();
+                transfer = transfers[index];
+            }
+            else
+            {
+                index = transfers.Count;
+                transfer = new TransferRecord();
+                transfers.Add(transfer);
+            }
+
+            transfer.Generation++;
+            transfer.IsAlive = true;
+            transfer.From = from;
+            transfer.To = to;
+            transfer.Hands = InventoryId.None;
+            transfer.Item = item;
+            transfer.Count = count;
+            transfer.State = TransferState.Reserved;
+
+            return new TransferId(index, transfer.Generation);
+        }
+
+        private void FreeTransfer(TransferId transferId, TransferRecord transfer)
+        {
+            transfer.IsAlive = false;
+            transfer.Item = null;
+            freeTransfers.Push(transferId.Index);
+        }
+
+        private bool TryGet(InventoryId id, out InventoryRecord record)
+        {
+            record = null;
+
+            if (id.Index < 0 || id.Index >= inventories.Count)
+                return false;
+
+            InventoryRecord candidate = inventories[id.Index];
+
+            if (candidate.IsAlive == false || candidate.Generation != id.Generation)
+                return false;
+
+            record = candidate;
+            return true;
+        }
+
+        private InventoryRecord Get(InventoryId id)
+        {
+            if (TryGet(id, out InventoryRecord record) == false)
+                throw new InvalidOperationException($"Inventory {id} doesn't exist");
+
+            return record;
+        }
+
+        private InventoryRecord GetWithRole(InventoryId id, InventoryRole role)
+        {
+            InventoryRecord record = Get(id);
+
+            if (record.Role != role)
+                throw new InvalidOperationException($"Inventory {id} is {record.Role}, expected {role}");
+
+            return record;
+        }
+
+        private TransferRecord Get(TransferId transferId)
+        {
+            if (Exists(transferId) == false)
+                throw new InvalidOperationException($"Transfer {transferId} doesn't exist");
+
+            return transfers[transferId.Index];
+        }
+
+        private static void CheckCount(int count)
+        {
+            if (count <= 0)
+                throw new ArgumentOutOfRangeException(nameof(count), count, "Count must be positive");
+        }
+
+        private static void CheckDifferent(InventoryId from, InventoryId to)
+        {
+            if (from == to)
+                throw new ArgumentException("Source and target must be different inventories");
+        }
+    }
+}

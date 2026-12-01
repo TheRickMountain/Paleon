@@ -76,7 +76,6 @@ namespace Technolithic
         // Коллекция складов имеющих свободное место для предметов
         public Dictionary<int, List<BuildingCmp>> BuildingsToDestruct { get; private set; } = new Dictionary<int, List<BuildingCmp>>();
         // Коллекция складов имеющих предметы
-        public Dictionary<Item, List<Inventory>> BuildingsThatRequireItemsV2 { get; private set; } = new Dictionary<Item, List<Inventory>>();
         public Dictionary<Item, List<Inventory>> StoragesThatHaveItemsV2 {get; private set; } = new Dictionary<Item, List<Inventory>>();
         
         private HaulLabor haulLabor = new HaulLabor();
@@ -561,9 +560,6 @@ namespace Technolithic
                 if (TilesThatHaveItems.ContainsKey(roomId) == false)
                     TilesThatHaveItems.Add(roomId, new Dictionary<Item, List<Inventory>>());
 
-                if (StorageManager.StorageThatHaveEmptySpaceForItems.ContainsKey(roomId) == false)
-                    StorageManager.StorageThatHaveEmptySpaceForItems.Add(roomId, new Dictionary<Item, List<Inventory>>());
-
                 if (BuildingsToDestruct.ContainsKey(roomId) == false)
                     BuildingsToDestruct.Add(roomId, new List<BuildingCmp>());
             }
@@ -574,7 +570,6 @@ namespace Technolithic
             GameplayScene.Instance.World.InventoryLocator.LocateAll();
 
             ReallocateInventories(roomsIds, roomIdsToRemove, TilesThatHaveItems);
-            ReallocateInventories(roomsIds, roomIdsToRemove, StorageManager.StorageThatHaveEmptySpaceForItems);
             ReallocateBuildings(roomsIds, roomIdsToRemove, BuildingsToDestruct);
 
             // Попытка распихнуть строения находящиеся в roomId == -1 в действующие roomId
@@ -593,8 +588,6 @@ namespace Technolithic
                 int roomId = roomIdsToRemove[i];
 
                 TilesThatHaveItems.Remove(roomId);
-
-                StorageManager.StorageThatHaveEmptySpaceForItems.Remove(roomId);
 
                 BuildingsToDestruct.Remove(roomId);
             }

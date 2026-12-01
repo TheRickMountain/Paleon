@@ -411,8 +411,6 @@ namespace Technolithic
         {
             Priority = value;
             Inventory.SetLevel(value);
-
-            GameplayScene.WorldManager.StorageManager.SortStorageThatHaveEmptySpaceForItemsByPriority();
         }
     }
 }

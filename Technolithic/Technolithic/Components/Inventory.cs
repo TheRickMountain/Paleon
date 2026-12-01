@@ -331,23 +331,6 @@ namespace Technolithic
             else
                 InventoryRequired[item] += weight;
 
-            if(SupplyTarget != null)
-            {
-                if (GameplayScene.WorldManager.BuildingsThatRequireItemsV2.ContainsKey(item) == false)
-                    GameplayScene.WorldManager.BuildingsThatRequireItemsV2.Add(item, new List<Inventory>());
-
-                if(InventoryRequired[item] > 0)
-                {
-                    if (GameplayScene.WorldManager.BuildingsThatRequireItemsV2[item].Contains(this) == false)
-                        GameplayScene.WorldManager.BuildingsThatRequireItemsV2[item].Add(this);
-                }
-                else
-                {
-                    if (GameplayScene.WorldManager.BuildingsThatRequireItemsV2[item].Contains(this))
-                        GameplayScene.WorldManager.BuildingsThatRequireItemsV2[item].Remove(this);
-                }
-            }
-
             SyncWanted(item);
 
             OnRequiredItemWeightChanged?.Invoke(this, item, weight);

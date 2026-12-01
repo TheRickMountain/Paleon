@@ -220,7 +220,7 @@ namespace Technolithic
             InventoryRecord record = Get(id);
             ItemSlot slot = GetAvailableSlot(record, item, count);
 
-            ItemStacking.RemoveFromStalest(slot.Stacks, count);
+            ItemStacking.RemoveInTakeOrder(slot.Stacks, count);
             slot.Count -= count;
             record.TotalCount -= count;
 
@@ -454,7 +454,7 @@ namespace Technolithic
         {
             ItemSlot toSlot = GetOrCreateSlot(toRecord, fromSlot.Item);
 
-            ItemStacking.MoveFromStalest(fromSlot.Item, fromSlot.Stacks, toSlot.Stacks, count);
+            ItemStacking.MoveInTakeOrder(fromSlot.Item, fromSlot.Stacks, toSlot.Stacks, count);
 
             fromSlot.Count -= count;
             fromRecord.TotalCount -= count;

@@ -6,12 +6,14 @@ namespace Technolithic
     public readonly record struct ItemStack(int Count, float Durability);
 
     // The same rules as Inventory.AddCargo: items without durability form one stack, items with durability
-    // stack within 20%, equipment stacks only with equal durability. Stacks are kept from the stalest to the freshest
+    // stack within 20%, equipment stacks only with equal durability.
+    // Stacks are kept in take order: food goes from the stalest, equipment from the most intact
     public static class ItemStacking
     {
         public const float AllowedDurabilityDifference = 0.2f;
 
-        private static readonly Comparison<ItemStack> fromStalest = (x, y) => x.Durability.CompareTo(y.Durability);
+        private static readonly Comparison<ItemStack> stalestFirst = (x, y) => x.Durability.CompareTo(y.Durability);
+        private static readonly Comparison<ItemStack> mostIntactFirst = (x, y) => y.Durability.CompareTo(x.Durability);
 
         public static bool CanMerge(Item item, float durability1, float durability2)
         {
@@ -38,42 +40,47 @@ namespace Technolithic
                 int total = stack.Count + count;
                 float averageDurability = (stack.Count * stack.Durability + count * durability) / total;
                 stacks[i] = new ItemStack(total, averageDurability);
-                stacks.Sort(fromStalest);
+                SortInTakeOrder(item, stacks);
                 return;
             }
 
             stacks.Add(new ItemStack(count, durability));
-            stacks.Sort(fromStalest);
+            SortInTakeOrder(item, stacks);
         }
 
-        public static void RemoveFromStalest(List<ItemStack> stacks, int count)
+        public static void RemoveInTakeOrder(List<ItemStack> stacks, int count)
         {
             while (count > 0)
             {
-                ItemStack stalest = stacks[0];
-                int part = Math.Min(stalest.Count, count);
+                ItemStack first = stacks[0];
+                int part = Math.Min(first.Count, count);
 
-                if (part == stalest.Count)
+                if (part == first.Count)
                     stacks.RemoveAt(0);
                 else
-                    stacks[0] = stalest with { Count = stalest.Count - part };
+                    stacks[0] = first with { Count = first.Count - part };
 
                 count -= part;
             }
         }
 
-        public static void MoveFromStalest(Item item, List<ItemStack> from, List<ItemStack> to, int count)
+        public static void MoveInTakeOrder(Item item, List<ItemStack> from, List<ItemStack> to, int count)
         {
             while (count > 0)
             {
-                ItemStack stalest = from[0];
-                int part = Math.Min(stalest.Count, count);
+                ItemStack first = from[0];
+                int part = Math.Min(first.Count, count);
 
-                RemoveFromStalest(from, part);
-                Add(item, to, part, stalest.Durability);
+                RemoveInTakeOrder(from, part);
+                Add(item, to, part, first.Durability);
 
                 count -= part;
             }
+        }
+
+        private static void SortInTakeOrder(Item item, List<ItemStack> stacks)
+        {
+            stacks.Sort(item.IsStackable ? stalestFirst : mostIntactFirst);
         }
     }
 }

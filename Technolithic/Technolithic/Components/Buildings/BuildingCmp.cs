@@ -336,6 +336,8 @@ namespace Technolithic
 
             Placement.UseTargetPatternAsTargets();
 
+            GameplayScene.Instance.World.InventoryLocator.Place(Inventory);
+
             if (BuildingTemplate.FuelConsumer != null)
             {
                 ConsumableFuelDictionary = new Dictionary<Item, bool>();
@@ -451,6 +453,8 @@ namespace Technolithic
 
             Inventory.Release();
         }
+
+        public void GetLocation(List<int> zones, out Point position) => Placement.GetLocation(zones, out position);
 
         protected void ThrowAllItems()
         {

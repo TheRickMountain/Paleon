@@ -580,6 +580,8 @@ namespace Technolithic
             // Попытка распихнуть все строения id которых уже не существуют в новые коллекции
             List<int> roomIdsToRemove = new List<int>();
 
+            GameplayScene.Instance.World.InventoryLocator.LocateAll();
+
             ReallocateInventories(roomsIds, roomIdsToRemove, TilesThatHaveItems);
             ReallocateInventories(roomsIds, roomIdsToRemove, StorageManager.StorageThatHaveEmptySpaceForItems);
             ReallocateBuildings(roomsIds, roomIdsToRemove, BuildingsToDestruct);

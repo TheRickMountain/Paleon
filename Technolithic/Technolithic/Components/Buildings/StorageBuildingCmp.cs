@@ -53,6 +53,7 @@ namespace Technolithic
                     throw new Exception("Capacity can't be more than max capacity!");
                 
                 currentCapacity = value;
+                Inventory.SetStorageCapacity(value);
 
                 OnCapacityChangedCallback?.Invoke(this);
             }
@@ -70,6 +71,7 @@ namespace Technolithic
             }
 
             currentCapacity = Storage.Capacity;
+            Inventory.SetStorageCapacity(currentCapacity);
         }
 
         public IEnumerable<KeyValuePair<Item, bool>> GetSortedFilters()
@@ -226,12 +228,16 @@ namespace Technolithic
         private void SetSolidsFilter(Item item, bool allow)
         {
             if (!filters.ContainsKey(item))
+            {
                 filters.Add(item, allow);
+                Inventory.SetStorageAllowed(item, allow);
+            }
 
             if (filters[item] == allow)
                 return;
 
             filters[item] = allow;
+            Inventory.SetStorageAllowed(item, allow);
 
             if (allow == false)
             {
@@ -404,6 +410,7 @@ namespace Technolithic
         public void SetPriority(int value)
         {
             Priority = value;
+            Inventory.SetLevel(value);
 
             GameplayScene.WorldManager.StorageManager.SortStorageThatHaveEmptySpaceForItemsByPriority();
         }

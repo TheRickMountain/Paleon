@@ -6,6 +6,7 @@ namespace Technolithic
     public class TileItemStore
     {
         private readonly InventoryStore inventories;
+        private readonly InventoryLocator locator;
         private readonly Dictionary<Tile, Inventory> piles = new Dictionary<Tile, Inventory>();
         private readonly HashSet<Inventory> emptyPiles = new HashSet<Inventory>();
 
@@ -15,9 +16,10 @@ namespace Technolithic
 
         public IReadOnlyCollection<Inventory> Piles => piles.Values;
 
-        public TileItemStore(InventoryStore inventories)
+        public TileItemStore(InventoryStore inventories, InventoryLocator locator)
         {
             this.inventories = inventories;
+            this.locator = locator;
         }
 
         public Inventory GetPile(Tile tile)
@@ -83,6 +85,7 @@ namespace Technolithic
             pile.OnReservedWeightChanged += OnPileReservedWeightChanged;
 
             piles.Add(tile, pile);
+            locator.Place(pile);
 
             return pile;
         }

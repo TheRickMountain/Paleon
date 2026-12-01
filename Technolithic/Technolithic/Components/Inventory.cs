@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.Xna.Framework;
+using System;
 using System.Collections.Generic;
 
 namespace Technolithic
@@ -22,6 +23,8 @@ namespace Technolithic
 
         public InventoryId Id { get; private set; }
 
+        public InventoryLocator Locator { get; internal set; }
+
         // A released inventory belongs to a removed owner: it reads as empty and ignores changes
         public bool IsReleased => Id.IsNone;
 
@@ -34,6 +37,7 @@ namespace Technolithic
         public bool CountsInTotalResourcesChart { get; set; } = true;
 
         private readonly InventoryStore store;
+        private readonly InventoryRole role;
         private readonly List<ItemStack> stacksBuffer = new List<ItemStack>();
         private readonly List<Item> itemsBuffer = new List<Item>();
 
@@ -56,6 +60,7 @@ namespace Technolithic
         private Inventory(InventoryStore store, InventoryRole role)
         {
             this.store = store;
+            this.role = role;
             Id = store.Create(role);
         }
 
@@ -82,6 +87,7 @@ namespace Technolithic
 
             stacksBuffer.Clear();
             store.Take(Id, item, weight, stacksBuffer);
+            SyncWanted(item);
 
             foreach (ItemStack stack in stacksBuffer)
                 popped.Add(new ItemContainer(item, stack.Count, stack.Durability));
@@ -124,6 +130,7 @@ namespace Technolithic
                 GameplayScene.Instance.TotalResourcesChart.AddItem(item, weight);
 
             store.Add(Id, item, weight, newIC.Durability);
+            SyncWanted(item);
 
             OnItemAddedCallback?.Invoke(this, item, weight);
 
@@ -138,6 +145,9 @@ namespace Technolithic
 
             int firstSpoiled = spoiled.Count;
             store.Decay(Id, item, amount, spoiled);
+
+            if (spoiled.Count > firstSpoiled)
+                SyncWanted(item);
 
             for (int i = firstSpoiled; i < spoiled.Count; i++)
             {
@@ -258,7 +268,19 @@ namespace Technolithic
                 }
             }
 
+            SyncWanted(item);
+
             OnRequiredItemWeightChanged?.Invoke(this, item, weight);
+        }
+
+        // Until buildings move to the new labors, demand keeps the old meaning: Required is what is still to bring,
+        // so the store wants what is held plus that
+        private void SyncWanted(Item item)
+        {
+            if (role != InventoryRole.Building || IsReleased)
+                return;
+
+            store.SetWanted(Id, item, Math.Max(0, store.Count(Id, item) + GetInventoryRequiredWeight(item)));
         }
 
         public void AddToAddWeight(Item item, int weight)
@@ -358,6 +380,37 @@ namespace Technolithic
                 store.SetAllowed(Id, item, isAllowed);
         }
 
+        public void SetStorageCapacity(int capacity)
+        {
+            if (IsReleased == false)
+                store.SetCapacity(Id, capacity);
+        }
+
+        public void SetLevel(int level)
+        {
+            if (IsReleased == false)
+                store.SetLevel(Id, Math.Clamp(level, InventoryPriority.MinLevel, InventoryPriority.MaxLevel));
+        }
+
+        // Where trips to this inventory are measured to and the zones carriers reach it from
+        public void GetLocation(List<int> zones, out Point position)
+        {
+            zones.Clear();
+            position = Point.Zero;
+
+            if (Tile != null)
+            {
+                position = new Point(Tile.X, Tile.Y);
+
+                if (Tile.Room != null)
+                    zones.Add(Tile.Room.Id);
+            }
+            else if (SupplyTarget != null)
+            {
+                SupplyTarget.GetLocation(zones, out position);
+            }
+        }
+
         // Called once the owner is gone; items still inside are lost, as they were with the old inventory
         public void Release()
         {
@@ -376,6 +429,8 @@ namespace Technolithic
                     store.Take(Id, item, canTake, stacksBuffer);
                 }
             }
+
+            Locator?.Remove(this);
 
             store.Destroy(Id);
             Id = InventoryId.None;

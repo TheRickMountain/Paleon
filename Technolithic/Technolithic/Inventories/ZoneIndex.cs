@@ -2,12 +2,13 @@
 
 namespace Technolithic
 {
-    // Who gives and who waits for each item inside one isolated zone
+    // Who gives and who waits for each item inside one isolated zone. Sets, because zone ids change with walls
+    // and whole zones get relisted at once
     internal class ZoneIndex
     {
-        private readonly Dictionary<Item, List<InventoryId>> givers = new Dictionary<Item, List<InventoryId>>();
-        private readonly Dictionary<Item, List<InventoryId>> receivers = new Dictionary<Item, List<InventoryId>>();
-        private readonly List<InventoryId> storages = new List<InventoryId>();
+        private readonly Dictionary<Item, HashSet<InventoryId>> givers = new Dictionary<Item, HashSet<InventoryId>>();
+        private readonly Dictionary<Item, HashSet<InventoryId>> receivers = new Dictionary<Item, HashSet<InventoryId>>();
+        private readonly HashSet<InventoryId> storages = new HashSet<InventoryId>();
 
         public bool IsEmpty => givers.Count == 0 && receivers.Count == 0 && storages.Count == 0;
 
@@ -25,30 +26,30 @@ namespace Technolithic
         public void RemoveStorage(InventoryId id) => storages.Remove(id);
         public void CopyStorages(List<InventoryId> result) => result.AddRange(storages);
 
-        private static void Add(Dictionary<Item, List<InventoryId>> lists, Item item, InventoryId id)
+        private static void Add(Dictionary<Item, HashSet<InventoryId>> sets, Item item, InventoryId id)
         {
-            if (lists.TryGetValue(item, out List<InventoryId> list) == false)
+            if (sets.TryGetValue(item, out HashSet<InventoryId> set) == false)
             {
-                list = new List<InventoryId>();
-                lists.Add(item, list);
+                set = new HashSet<InventoryId>();
+                sets.Add(item, set);
             }
 
-            list.Add(id);
+            set.Add(id);
         }
 
-        private static void Remove(Dictionary<Item, List<InventoryId>> lists, Item item, InventoryId id)
+        private static void Remove(Dictionary<Item, HashSet<InventoryId>> sets, Item item, InventoryId id)
         {
-            List<InventoryId> list = lists[item];
-            list.Remove(id);
+            HashSet<InventoryId> set = sets[item];
+            set.Remove(id);
 
-            if (list.Count == 0)
-                lists.Remove(item);
+            if (set.Count == 0)
+                sets.Remove(item);
         }
 
-        private static void Copy(Dictionary<Item, List<InventoryId>> lists, Item item, List<InventoryId> result)
+        private static void Copy(Dictionary<Item, HashSet<InventoryId>> sets, Item item, List<InventoryId> result)
         {
-            if (lists.TryGetValue(item, out List<InventoryId> list))
-                result.AddRange(list);
+            if (sets.TryGetValue(item, out HashSet<InventoryId> set))
+                result.AddRange(set);
         }
     }
 }

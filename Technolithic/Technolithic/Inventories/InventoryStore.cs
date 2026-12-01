@@ -160,6 +160,9 @@ namespace Technolithic
         {
             InventoryRecord record = Get(id);
 
+            if (HasSameZones(record, newZones))
+                return;
+
             Unlist(id, record);
 
             record.Zones.Clear();
@@ -590,6 +593,22 @@ namespace Technolithic
         }
 
         #endregion
+
+        private static bool HasSameZones(InventoryRecord record, ReadOnlySpan<int> newZones)
+        {
+            int distinct = 0;
+
+            for (int i = 0; i < newZones.Length; i++)
+            {
+                if (record.Zones.Contains(newZones[i]) == false)
+                    return false;
+
+                if (newZones.Slice(0, i).Contains(newZones[i]) == false)
+                    distinct++;
+            }
+
+            return distinct == record.Zones.Count;
+        }
 
         private void MoveItems(InventoryId from, InventoryRecord fromRecord, ItemSlot fromSlot,
             InventoryId to, InventoryRecord toRecord, int count)

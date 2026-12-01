@@ -1,5 +1,6 @@
 ﻿using Microsoft.Xna.Framework;
 using System;
+using System.Collections.Generic;
 
 namespace Technolithic
 {
@@ -51,6 +52,8 @@ namespace Technolithic
             }
 
             Placement.UseNeighbourTilesAsTargets();
+
+            GameplayScene.Instance.World.InventoryLocator.Place(Inventory);
 
             foreach (var kvp in BuildingTemplate.BuildingRecipe)
             {
@@ -151,6 +154,8 @@ namespace Technolithic
         }
 
         public Tile GetApproachableTile(CreatureCmp creature) => Placement.GetReachableTile(creature);
+
+        public void GetLocation(List<int> zones, out Point position) => Placement.GetLocation(zones, out position);
 
         public Room GetRoom() => Placement.GetRoom();
 

@@ -235,7 +235,8 @@ namespace Technolithic
 
                 bool isBetter = best.IsNone
                     || priority.Level > bestLevel
-                    || (priority.Level == bestLevel && storageDistance < bestDistance);
+                    || (priority.Level == bestLevel && storageDistance < bestDistance)
+                    || (priority.Level == bestLevel && storageDistance == bestDistance && storage.Index < best.Index);
 
                 if (isBetter)
                 {

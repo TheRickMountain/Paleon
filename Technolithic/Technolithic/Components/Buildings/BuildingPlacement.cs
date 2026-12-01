@@ -143,6 +143,21 @@ namespace Technolithic
             return null;
         }
 
+        // Trips are measured to the real center; carriers reach the building from the zones of its walkable target tiles
+        public void GetLocation(List<int> zones, out Point position)
+        {
+            Tile center = GetRealCenterTile();
+            position = new Point(center.X, center.Y);
+
+            zones.Clear();
+
+            foreach (Tile tile in targetTiles)
+            {
+                if (tile.IsWalkable && tile.Room != null && zones.Contains(tile.Room.Id) == false)
+                    zones.Add(tile.Room.Id);
+            }
+        }
+
         // TODO: переделать
         public Tile GetCenterTile()
         {

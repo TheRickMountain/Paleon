@@ -401,7 +401,7 @@ namespace Technolithic
 
             info += Storage.GetInformation();
 
-            info += $"\n{Localization.GetLocalizedText("priority")}: {Priority}";
+            info += $"\n{Localization.GetLocalizedText("storage_fill_order")}: {Priority}";
 
             return info;
         }

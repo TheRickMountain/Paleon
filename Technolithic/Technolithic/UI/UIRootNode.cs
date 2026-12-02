@@ -243,10 +243,10 @@ namespace Technolithic
             buildingRecipeUI.Name = "BuildingRecipe";
             AddChildNode(buildingRecipeUI);
 
-            PriorityUI priorityUI= new PriorityUI(scene);
-            priorityUI.Active = false;
-            priorityUI.Name = "Priority";
-            AddChildNode(priorityUI);
+            PriorityFiltersUI priorityFiltersUI = new PriorityFiltersUI(scene);
+            priorityFiltersUI.Active = false;
+            priorityFiltersUI.Name = "PriorityFilters";
+            AddChildNode(priorityFiltersUI);
 
             AddChildNode(new GameMenuUI(scene) { Active = false, Name = "GameMenu" });
 

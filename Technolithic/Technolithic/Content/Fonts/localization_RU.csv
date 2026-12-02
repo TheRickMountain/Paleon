@@ -600,3 +600,10 @@ yarn,Пряжа
 сhop_automatically,Срубить автоматически
 сhop_automatically_description,Автоматически срубить растение после полного произрастания
 сut_automatically_description,Автоматически срезать растение после полного произрастания
+urgency,Срочность
+urgency_description,"Что носить в первую очередь: 1 подождёт, 9 срочно"
+urgency_piles,Кучи
+urgency_buildings,Строения
+cleanup_order,очередь уборки
+delivery_priority,приоритет доставки
+storage_fill_order,Очередь заполнения

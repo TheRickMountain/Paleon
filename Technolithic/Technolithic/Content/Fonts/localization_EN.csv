@@ -600,3 +600,10 @@ yarn,Yarn
 сhop_automatically,Chop automatically
 сhop_automatically_description,Automatically chop the plant after full growth
 сut_automatically_description,Automatically cut the plant after full growth
+urgency,Urgency
+urgency_description,"What to carry first: 1 can wait, 9 is urgent"
+urgency_piles,Piles
+urgency_buildings,Buildings
+cleanup_order,cleanup order
+delivery_priority,delivery priority
+storage_fill_order,Fill order

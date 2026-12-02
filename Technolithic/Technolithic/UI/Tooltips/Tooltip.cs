@@ -15,6 +15,12 @@ namespace Technolithic
             return this;
         }
 
+        public Tooltip AddRange(IEnumerable<TooltipBlock> newBlocks)
+        {
+            blocks.AddRange(newBlocks);
+            return this;
+        }
+
         public Tooltip AddText(string text)
         {
             return Add(new TooltipText(text));

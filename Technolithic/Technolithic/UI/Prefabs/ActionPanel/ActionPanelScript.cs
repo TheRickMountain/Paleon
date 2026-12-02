@@ -56,9 +56,9 @@ namespace Technolithic
                 true, Keys.C);
             CreateActionButton(MyAction.Destruct, ResourceManager.DestructIcon, Localization.GetLocalizedText("destruct"),
                 true, Keys.X);
-            CreateActionButton(MyAction.Priority, ResourceManager.GetTexture("urgency_icon"), Localization.GetLocalizedText("urgency") + "\n" +
-                "/c[#919090]" + Localization.GetLocalizedText("urgency_description") + "/cd",
+            CreateActionButton(MyAction.Priority, ResourceManager.GetTexture("urgency_icon"), Localization.GetLocalizedText("urgency"),
                 true, Keys.U);
+            AddDataTooltip(MyAction.Priority, "urgency");
 
             CreateLevelButtons();
 
@@ -90,6 +90,15 @@ namespace Technolithic
 
             actionsButtons.Add(myAction, actionButton);
             buttonsActions.Add(actionButton, myAction);
+        }
+
+        // The hotkey and the action name stay on top, the blocks from tooltips.json go below
+        private void AddDataTooltip(MyAction myAction, string tooltipName)
+        {
+            BigButton button = actionsButtons[myAction];
+            button.Tooltip = new Tooltip()
+                .AddText(button.Tooltips)
+                .AddRange(TooltipDatabase.CreateBlocks(tooltipName));
         }
 
         private void CreateLevelButtons()

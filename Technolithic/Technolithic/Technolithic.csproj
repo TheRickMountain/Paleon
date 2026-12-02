@@ -60,6 +60,9 @@
     <None Update="Content\default_unlocks.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Content\tooltips.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Content\Fonts\default.fnt">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

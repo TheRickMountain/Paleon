@@ -402,6 +402,20 @@ namespace Technolithic
             GameplayScene.Instance.StormManager.HitLightning(tile);
         }
 
+        [Command("set_wind")]
+        private static void SetWind(WindSpeed windSpeed)
+        {
+            WorldState worldState = GameplayScene.Instance.WorldState;
+            worldState.SetWind(windSpeed, worldState.Wind.Direction);
+        }
+
+        [Command("set_wind_direction")]
+        private static void SetWindDirection(WindDirection direction)
+        {
+            WorldState worldState = GameplayScene.Instance.WorldState;
+            worldState.SetWind(worldState.WindSpeed, direction);
+        }
+
         [Command("trigger_notif")]
         private static void TriggerNotif(NotificationLevel notificationLevel, string message)
         {

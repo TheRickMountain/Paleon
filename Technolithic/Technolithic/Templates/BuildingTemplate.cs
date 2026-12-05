@@ -81,6 +81,10 @@ namespace Technolithic
         public int TilesetOffset { get; private set; }
 
         public bool Animated { get; private set; }
+        // Frames per second of the working animation
+        public int AnimationSpeed { get; private set; } = 5;
+        // Pixels the top edge leans at full wind strength before gusts and swings; 0 does not sway
+        public float SwayAmplitude { get; private set; }
         public bool Rotatable { get; private set; }
         public bool Cloneable { get; private set; }
 
@@ -262,6 +266,13 @@ namespace Technolithic
                         }
 
                         Animated = JObject["animated"].Value<bool>();
+
+                        if (JObject["animationSpeed"].IsNullOrEmpty() == false)
+                            AnimationSpeed = JObject["animationSpeed"].Value<int>();
+
+                        if (JObject["swayAmplitude"].IsNullOrEmpty() == false)
+                            SwayAmplitude = JObject["swayAmplitude"].Value<float>();
+
                         RequireBuilding = JObject["requireBuilding"].Value<bool>();
                     }
                     break;

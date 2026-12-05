@@ -128,6 +128,25 @@ namespace Technolithic
             }
         }
 
+        // Rotated sprites are drawn straight
+        public void RenderBent(float topShift)
+        {
+            if (Texture == null)
+                return;
+
+            if (Rotation != 0)
+            {
+                Render();
+                return;
+            }
+
+            Vector2 size = new Vector2(Width, Height);
+            Vector2 origin = Origin * size / Texture.Size;
+            Vector2 topLeft = new Vector2((int)RenderPosition.X, (int)RenderPosition.Y) - origin;
+
+            Texture.DrawBent(topLeft, size, Color, Effects, topShift);
+        }
+
         public void TestRender()
         {
             Texture?.Draw(RenderPosition, Origin, Color, Scale, Rotation, Effects);

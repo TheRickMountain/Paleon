@@ -80,6 +80,7 @@ namespace Technolithic
         public Dictionary<int, string> SeasonsLocalizations = new Dictionary<int, string>();
         public List<Item> SettlerRation { get; private set; } = new List<Item>();
         public WorldGenerationData WorldGenerationData { get; private set; }
+        public WindSettings WindSettings { get; private set; }
 
         public List<Item> DefaultItemsUnlocks { get; private set; }
         public List<BuildingTemplate> DefaultBuildingsUnlocks { get; private set; }
@@ -172,6 +173,8 @@ namespace Technolithic
 
             ImportWorldGenerationData();
 
+            ImportWindSettings();
+
             ImportSeasons();
 
             TechnologyDatabase.Initialize(ContentDirectory);
@@ -228,6 +231,13 @@ namespace Technolithic
             string jsonString = File.ReadAllText(Path.Combine(ContentDirectory, "world_generation.json"));
 
             WorldGenerationData = JsonConvert.DeserializeObject<WorldGenerationData>(jsonString);
+        }
+
+        private void ImportWindSettings()
+        {
+            string jsonString = File.ReadAllText(Path.Combine(ContentDirectory, "wind.json"));
+
+            WindSettings = JsonConvert.DeserializeObject<WindSettings>(jsonString);
         }
 
         private void ImportBuildings()

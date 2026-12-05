@@ -33,7 +33,7 @@
             if (template.Animated)
             {
                 int frameCount = texture.Width / textureWidth;
-                sprite.Add("Process", new Animation(texture, frameCount, 0, textureWidth, textureHeight, 0, textureHeight, 5));
+                sprite.Add("Process", new Animation(texture, frameCount, 0, textureWidth, textureHeight, 0, textureHeight, template.AnimationSpeed));
             }
 
             return sprite;

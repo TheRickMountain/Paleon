@@ -23,11 +23,6 @@
 //OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 //THE SOFTWARE.
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using FontStashSharp;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -38,6 +33,12 @@ namespace Technolithic
     public static class RenderManager
     {
         public static SpriteBatch SpriteBatch { get; private set; }
+
+        // Where MyTexture and the shapes below draw: SpriteBatch, or MeshBatch between BeginMeshBatch and EndMeshBatch
+        public static ISpriteBatch Batch { get; private set; }
+
+        private static SpriteBatchAdapter spriteBatchAdapter;
+        private static MeshBatch meshBatch;
 
         public static MainCamera MainCamera { get; private set; }
 
@@ -50,22 +51,18 @@ namespace Technolithic
 
         private static Rectangle rect;
 
-        private static GraphicsDevice gd;
-
-        private static bool wasInitialized = false;
-
         public static void Initialize(GraphicsDevice graphicsDevice)
         {
-            gd = graphicsDevice;
             SpriteBatch = new SpriteBatch(graphicsDevice);
+            spriteBatchAdapter = new SpriteBatchAdapter(SpriteBatch);
+            meshBatch = new MeshBatch(graphicsDevice);
+            Batch = spriteBatchAdapter;
             MainCamera = new MainCamera();
             Pixel = new MyTexture(1, 1, Color.White);
 
             StashDefaultFont = LoadBMFont("default.fnt", graphicsDevice);
             StashOutlinedFont = LoadBMFont("outlined.fnt", graphicsDevice);
             StashGameFont = LoadBMFont("default_1.fnt", graphicsDevice);
-
-            wasInitialized = true;
         }
 
         private static SpriteFontBase LoadBMFont(string fntFileName, GraphicsDevice graphicsDevice)
@@ -77,13 +74,21 @@ namespace Technolithic
                 pagePath => File.OpenRead(Path.Combine(Engine.AssemblyDirectory, pagePath)), graphicsDevice);
         }
 
-        public static void Begin(SamplerState samperState, BlendState blendState)
+        public static void BeginMeshBatch(BlendState blendState, SamplerState samplerState, Matrix transform)
         {
-            if (!wasInitialized)
-                throw new Exception("Render Manager was not initialized!"); 
+            meshBatch.Begin(blendState, samplerState, transform);
+            Batch = meshBatch;
+        }
 
-            gd.SamplerStates[0] = samperState;
-            gd.BlendState = blendState;
+        public static void EndMeshBatch()
+        {
+            meshBatch.End();
+            Batch = spriteBatchAdapter;
+        }
+
+        private static void DrawPixel(Rectangle destination, Color color)
+        {
+            Batch.Draw(Pixel.Texture, destination, Pixel.ClipRect, color, 0, Vector2.Zero, SpriteEffects.None);
         }
 
         public static void Rect(float x, float y, float width, float height, Color color)
@@ -92,7 +97,7 @@ namespace Technolithic
             rect.Y = (int)y;
             rect.Width = (int)width;
             rect.Height = (int)height;
-            SpriteBatch.Draw(Pixel.Texture, rect, Pixel.ClipRect, color);
+            DrawPixel(rect, color);
         }
 
         public static void Rect(Rectangle inRect, Color color)
@@ -101,7 +106,7 @@ namespace Technolithic
             rect.Y = inRect.Y;
             rect.Width = inRect.Width;
             rect.Height = inRect.Height;
-            SpriteBatch.Draw(Pixel.Texture, rect, Pixel.ClipRect, color);
+            DrawPixel(rect, color);
         }
 
         #region Hollow Rect
@@ -114,21 +119,21 @@ namespace Technolithic
 
             rect.Height = 1;
 
-            SpriteBatch.Draw(Pixel.Texture, rect, Pixel.ClipRect, color * 0.8f);
+            DrawPixel(rect, color * 0.8f);
 
             rect.Y += (int)height - 1;
 
-            SpriteBatch.Draw(Pixel.Texture, rect, Pixel.ClipRect, color);
+            DrawPixel(rect, color);
 
             rect.Y -= (int)height - 1;
             rect.Width = 1;
             rect.Height = (int)height;
 
-            SpriteBatch.Draw(Pixel.Texture, rect, Pixel.ClipRect, color * 0.8f);
+            DrawPixel(rect, color * 0.8f);
 
             rect.X += (int)width - 1;
 
-            SpriteBatch.Draw(Pixel.Texture, rect, Pixel.ClipRect, color);
+            DrawPixel(rect, color);
         }
 
         public static void BorderRect(Rectangle rect, Color color)
@@ -143,25 +148,25 @@ namespace Technolithic
             rect.Width = (int)width;
             rect.Height = (int)height;
 
-            SpriteBatch.Draw(Pixel.Texture, rect, Pixel.ClipRect, color * 0.2f);
+            DrawPixel(rect, color * 0.2f);
 
             rect.Height = 1;
 
-            SpriteBatch.Draw(Pixel.Texture, rect, Pixel.ClipRect, color * 0.8f);
+            DrawPixel(rect, color * 0.8f);
 
             rect.Y += (int)height - 1;
 
-            SpriteBatch.Draw(Pixel.Texture, rect, Pixel.ClipRect, color);
+            DrawPixel(rect, color);
 
             rect.Y -= (int)height - 1;
             rect.Width = 1;
             rect.Height = (int)height;
 
-            SpriteBatch.Draw(Pixel.Texture, rect, Pixel.ClipRect, color * 0.8f);
+            DrawPixel(rect, color * 0.8f);
 
             rect.X += (int)width - 1;
 
-            SpriteBatch.Draw(Pixel.Texture, rect, Pixel.ClipRect, color);
+            DrawPixel(rect, color);
         }
 
         public static void HollowRect(Vector2 position, float width, float height, Color color)
@@ -256,12 +261,12 @@ namespace Technolithic
 
         public static void LineAngle(Vector2 start, float angle, float length, Color color)
         {
-            SpriteBatch.Draw(Pixel.Texture, start, Pixel.ClipRect, color, angle, Vector2.Zero, new Vector2(length, 1), SpriteEffects.None, 0);
+            Batch.Draw(Pixel.Texture, start, Pixel.ClipRect, color, angle, Vector2.Zero, new Vector2(length, 1), SpriteEffects.None);
         }
 
         public static void LineAngle(Vector2 start, float angle, float length, Color color, float thickness)
         {
-            SpriteBatch.Draw(Pixel.Texture, start, Pixel.ClipRect, color, angle, new Vector2(0, .5f), new Vector2(length, thickness), SpriteEffects.None, 0);
+            Batch.Draw(Pixel.Texture, start, Pixel.ClipRect, color, angle, new Vector2(0, .5f), new Vector2(length, thickness), SpriteEffects.None);
         }
 
         public static void LineAngle(float startX, float startY, float angle, float length, Color color)

@@ -139,7 +139,7 @@ namespace Technolithic
             if (Texture.IsDisposed)
                 throw new Exception("Texture2D Is Disposed");
 #endif
-            RenderManager.SpriteBatch.Draw(Texture, dest, ClipRect, color, 0, Vector2.Zero, SpriteEffects.None, 0);
+            RenderManager.Batch.Draw(Texture, dest, ClipRect, color, 0, Vector2.Zero, SpriteEffects.None);
         }
 
         public void Draw(Rectangle dest, Vector2 origin, Color color, float rotation, SpriteEffects effects)
@@ -148,7 +148,7 @@ namespace Technolithic
             if (Texture.IsDisposed)
                 throw new Exception("Texture2D Is Disposed");
 #endif
-            RenderManager.SpriteBatch.Draw(Texture, dest, ClipRect, color, rotation, origin, effects, 0);
+            RenderManager.Batch.Draw(Texture, dest, ClipRect, color, rotation, origin, effects);
         }
 
         public void Draw(Rectangle dest, Rectangle clipRect, Vector2 origin, Color color, float rotation, SpriteEffects effects)
@@ -157,7 +157,7 @@ namespace Technolithic
             if (Texture.IsDisposed)
                 throw new Exception("Texture2D Is Disposed");
 #endif
-            RenderManager.SpriteBatch.Draw(Texture, dest, clipRect, color, rotation, origin, effects, 0);
+            RenderManager.Batch.Draw(Texture, dest, clipRect, color, rotation, origin, effects);
         }
 
         public void Draw(Vector2 position)
@@ -166,7 +166,7 @@ namespace Technolithic
             if (Texture.IsDisposed)
                 throw new Exception("Texture2D Is Disposed");
 #endif
-            RenderManager.SpriteBatch.Draw(Texture, position, ClipRect, Color.White, 0, Vector2.Zero, 1f, SpriteEffects.None, 0);
+            RenderManager.Batch.Draw(Texture, position, ClipRect, Color.White, 0, Vector2.Zero, Vector2.One, SpriteEffects.None);
         }
 
         public void Draw(Vector2 position, Color color)
@@ -175,7 +175,7 @@ namespace Technolithic
             if (Texture.IsDisposed)
                 throw new Exception("Texture2D Is Disposed");
 #endif
-            RenderManager.SpriteBatch.Draw(Texture, position, ClipRect, color, 0, Vector2.Zero, 1f, SpriteEffects.None, 0);
+            RenderManager.Batch.Draw(Texture, position, ClipRect, color, 0, Vector2.Zero, Vector2.One, SpriteEffects.None);
         }
 
         public void Draw(Vector2 position, Vector2 origin, Color color)
@@ -184,7 +184,7 @@ namespace Technolithic
             if (Texture.IsDisposed)
                 throw new Exception("Texture2D Is Disposed");
 #endif
-            RenderManager.SpriteBatch.Draw(Texture, position, ClipRect, color, 0, origin, 1f, SpriteEffects.None, 0);
+            RenderManager.Batch.Draw(Texture, position, ClipRect, color, 0, origin, Vector2.One, SpriteEffects.None);
         }
 
         public void Draw(Vector2 position, Vector2 origin, Color color, float scale, float rotation)
@@ -193,7 +193,7 @@ namespace Technolithic
             if (Texture.IsDisposed)
                 throw new Exception("Texture2D Is Disposed");
 #endif
-            RenderManager.SpriteBatch.Draw(Texture, position, ClipRect, color, rotation, origin, scale, SpriteEffects.None, 0);
+            RenderManager.Batch.Draw(Texture, position, ClipRect, color, rotation, origin, new Vector2(scale), SpriteEffects.None);
         }
 
         public void Draw(Vector2 position, Vector2 origin, Color color, Vector2 scale, float rotation, SpriteEffects flip)
@@ -202,7 +202,16 @@ namespace Technolithic
             if (Texture.IsDisposed)
                 throw new Exception("Texture2D Is Disposed");
 #endif
-            RenderManager.SpriteBatch.Draw(Texture, position, ClipRect, color, rotation, origin, scale, flip, 0);
+            RenderManager.Batch.Draw(Texture, position, ClipRect, color, rotation, origin, scale, flip);
+        }
+
+        public void DrawBent(Vector2 topLeft, Vector2 size, Color color, SpriteEffects effects, float topShift)
+        {
+#if DEBUG
+            if (Texture.IsDisposed)
+                throw new Exception("Texture2D Is Disposed");
+#endif
+            RenderManager.Batch.DrawBent(Texture, topLeft, size, ClipRect, color, effects, topShift);
         }
 
         #endregion
@@ -215,7 +224,7 @@ namespace Technolithic
             if (Texture.IsDisposed)
                 throw new Exception("Texture2D Is Disposed");
 #endif
-            RenderManager.SpriteBatch.Draw(Texture, position, ClipRect, color, 0, Center, 1f, SpriteEffects.None, 0);
+            RenderManager.Batch.Draw(Texture, position, ClipRect, color, 0, Center, Vector2.One, SpriteEffects.None);
         }
 
         #endregion

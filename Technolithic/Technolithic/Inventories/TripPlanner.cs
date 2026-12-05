@@ -35,13 +35,6 @@ namespace Technolithic
             return result != 0 ? result : CompareIds(x, y);
         };
 
-        private static readonly Comparison<Option> byCostThenLowerLevel = (x, y) =>
-        {
-            int result = x.Cost.CompareTo(y.Cost);
-            if (result == 0) result = x.Level.CompareTo(y.Level);
-            return result != 0 ? result : CompareIds(x, y);
-        };
-
         private readonly InventoryStore store;
         private readonly Func<Point, Point, float> distance;
         private readonly float extraStopRadius;
@@ -115,12 +108,13 @@ namespace Technolithic
             return false;
         }
 
-        // Piles first: the highest pile level, then the shortest trip carrier → pile → storage.
-        // Without piles: from a lower storage to a higher one, the shortest trip, a lower storage on a tie
+        // From piles only: the highest pile level, then the shortest trip carrier → pile → storage.
+        // Items are not moved between storages
         public bool PlanHaul(int zone, Point carrier, int capacity, TripPlan plan)
         {
             CheckCapacity(capacity);
             plan.Clear();
+            options.Clear();
 
             store.FindStorages(zone, storages);
 
@@ -129,22 +123,13 @@ namespace Technolithic
 
             store.FindGivenItems(zone, items);
 
-            return PlanHaulFrom(InventoryRole.Giver, byLevelThenCost, zone, carrier, capacity, plan)
-                || PlanHaulFrom(InventoryRole.Storage, byCostThenLowerLevel, zone, carrier, capacity, plan);
-        }
-
-        private bool PlanHaulFrom(InventoryRole sourceRole, Comparison<Option> order, int zone, Point carrier,
-            int capacity, TripPlan plan)
-        {
-            options.Clear();
-
             foreach (Item item in items)
             {
                 store.FindGivers(zone, item, found);
 
                 foreach (InventoryId source in found)
                 {
-                    if (store.GetRole(source) != sourceRole)
+                    if (store.GetRole(source) != InventoryRole.Giver)
                         continue;
 
                     InventoryId target = ChooseStorage(item, source);
@@ -166,23 +151,14 @@ namespace Technolithic
             if (options.Count == 0)
                 return false;
 
-            options.Sort(order);
+            options.Sort(byLevelThenCost);
             Option best = options[0];
 
             int wanted = Math.Min(capacity, store.FreeSpace(best.Target, best.Item));
             drops.Clear();
             drops.Add(new Stop { Inventory = best.Target, Count = wanted });
 
-            if (sourceRole == InventoryRole.Giver)
-            {
-                CollectPickups(zone, best.Item, best.Source, store.GetPriority(best.Target), onlyPiles: true, wanted);
-            }
-            else
-            {
-                pickups.Clear();
-                pickups.Add(new Stop { Inventory = best.Source, Count = store.Available(best.Source, best.Item) });
-            }
-
+            CollectPickups(zone, best.Item, best.Source, store.GetPriority(best.Target), onlyPiles: true, wanted);
             Fill(plan, TripKind.Haul, best.Item, wanted);
             return true;
         }

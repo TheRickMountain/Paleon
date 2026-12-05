@@ -11,8 +11,22 @@ namespace Technolithic
     {
 
         private static MSliderBar actionProgressSlider;
-        private static RichTextUI tooltipsText;
         private static MImage tooltipsBackground;
+
+        // Nodes for the blocks of the shown tooltip; the lists only grow, so showing a tooltip allocates nothing
+        private static readonly List<RichTextUI> tooltipTexts = new List<RichTextUI>();
+        private static readonly List<MImage> tooltipPictures = new List<MImage>();
+        private static readonly List<MNode> tooltipBlockNodes = new List<MNode>();
+        private static readonly List<Point> tooltipBlockSizes = new List<Point>();
+        private static readonly List<Point> tooltipBlockPositions = new List<Point>();
+
+        private static readonly TooltipText stringTooltipText = new TooltipText("");
+        private static readonly Tooltip stringTooltip = new Tooltip().Add(stringTooltipText);
+
+        // Real time, so pictures keep playing while the game is paused
+        private static Tooltip shownTooltip;
+        private static double tooltipShownSeconds;
+        private static bool isTooltipShown;
 
         public static void Initialize()
         {
@@ -23,9 +37,6 @@ namespace Technolithic
             actionProgressSlider.MaxValue = 100;
             actionProgressSlider.CurrentValue = 0;
 
-            tooltipsText = new RichTextUI(null);
-            tooltipsText.Active = false;
-
             tooltipsBackground = new MImage(null);
             tooltipsBackground.Active = false;
             tooltipsBackground.Texture = RenderManager.Pixel;
@@ -35,15 +46,30 @@ namespace Technolithic
         public static void Update()
         {
             actionProgressSlider.Active = false;
-            tooltipsText.Active = false;
-            tooltipsBackground.Active = false;
+
+            if (isTooltipShown)
+            {
+                tooltipShownSeconds += Engine.DeltaTime;
+            }
+            else
+            {
+                shownTooltip = null;
+                tooltipShownSeconds = 0;
+            }
+
+            isTooltipShown = false;
+            HideTooltip();
         }
 
         public static void Render()
         {
             actionProgressSlider.Render();
             tooltipsBackground.Render();
-            tooltipsText.Render();
+
+            for (int i = 0; i < tooltipBlockNodes.Count; i++)
+            {
+                tooltipBlockNodes[i].Render();
+            }
         }
 
         public static void ShowActionProgressSlider(int x, int y, Color color, int maxValue, int currentValue)
@@ -63,35 +89,119 @@ namespace Technolithic
                 text = "???";
             }
 
-            tooltipsText.Active = true;
+            stringTooltipText.Text = text;
+
+            ShowTooltip(stringTooltip);
+        }
+
+        public static void ShowTooltip(Tooltip tooltip)
+        {
+            ShowTooltip(tooltip, new Point(MInput.Mouse.X, MInput.Mouse.Y));
+        }
+
+        public static void ShowTooltip(Tooltip tooltip, Point cursor)
+        {
+            HideTooltip();
+
+            if (tooltip != shownTooltip)
+            {
+                shownTooltip = tooltip;
+                tooltipShownSeconds = 0;
+            }
+
+            isTooltipShown = true;
+
+            int? wrapWidth = GetWrapWidth(tooltip);
+            int textCount = 0;
+            int pictureCount = 0;
+
+            for (int i = 0; i < tooltip.Blocks.Count; i++)
+            {
+                switch (tooltip.Blocks[i])
+                {
+                    case TooltipText textBlock:
+                        RichTextUI text = GetTooltipText(textCount++);
+                        text.WrapWidth = wrapWidth;
+                        text.Text = textBlock.Text ?? "";
+
+                        AddTooltipBlock(text, new Point(text.TextWidth, text.TextHeight));
+                        break;
+
+                    case TooltipPicture pictureBlock:
+                        MImage picture = GetTooltipPicture(pictureCount++);
+                        picture.Texture = pictureBlock.GetFrame(tooltipShownSeconds);
+                        picture.Width = pictureBlock.FrameWidth * TooltipLayout.PictureScale;
+                        picture.Height = pictureBlock.FrameHeight * TooltipLayout.PictureScale;
+
+                        AddTooltipBlock(picture, new Point(picture.Width, picture.Height));
+                        break;
+                }
+            }
+
+            Rectangle background = TooltipLayout.Arrange(tooltipBlockSizes, cursor, new Point(Engine.Width, Engine.Height),
+                tooltipBlockPositions);
+
+            tooltipsBackground.X = background.X;
+            tooltipsBackground.Y = background.Y;
+            tooltipsBackground.Width = background.Width;
+            tooltipsBackground.Height = background.Height;
             tooltipsBackground.Active = true;
 
-            tooltipsText.Text = text;
-
-            int posX = MInput.Mouse.X + 10;
-            int posY = MInput.Mouse.Y + 10;
-
-            int backgroundWidth = tooltipsText.TextWidth + 16;
-            int backgroundHeight = tooltipsText.TextHeight + 16;
-
-            if(posX + backgroundWidth > Engine.Width)
+            for (int i = 0; i < tooltipBlockNodes.Count; i++)
             {
-                posX = MInput.Mouse.X - backgroundWidth - 10;
+                tooltipBlockNodes[i].X = tooltipBlockPositions[i].X;
+                tooltipBlockNodes[i].Y = tooltipBlockPositions[i].Y;
+            }
+        }
+
+        // Text in a tooltip with pictures wraps to the widest picture
+        private static int? GetWrapWidth(Tooltip tooltip)
+        {
+            int widest = 0;
+
+            for (int i = 0; i < tooltip.Blocks.Count; i++)
+            {
+                if (tooltip.Blocks[i] is TooltipPicture picture)
+                    widest = Math.Max(widest, picture.FrameWidth * TooltipLayout.PictureScale);
             }
 
-            if(posY + backgroundHeight > Engine.Height)
+            return widest > 0 ? widest : null;
+        }
+
+        private static void AddTooltipBlock(MNode node, Point size)
+        {
+            node.Active = true;
+            tooltipBlockNodes.Add(node);
+            tooltipBlockSizes.Add(size);
+        }
+
+        private static RichTextUI GetTooltipText(int index)
+        {
+            if (index == tooltipTexts.Count)
+                tooltipTexts.Add(new RichTextUI(null));
+
+            return tooltipTexts[index];
+        }
+
+        private static MImage GetTooltipPicture(int index)
+        {
+            if (index == tooltipPictures.Count)
+                tooltipPictures.Add(new MImage(null));
+
+            return tooltipPictures[index];
+        }
+
+        private static void HideTooltip()
+        {
+            tooltipsBackground.Active = false;
+
+            for (int i = 0; i < tooltipBlockNodes.Count; i++)
             {
-                posY = MInput.Mouse.Y - backgroundHeight - 10;
+                tooltipBlockNodes[i].Active = false;
             }
 
-            tooltipsText.X = posX + 8;
-            tooltipsText.Y = posY + 8;
-
-            tooltipsBackground.X = posX;
-            tooltipsBackground.Y = posY;
-
-            tooltipsBackground.Width = backgroundWidth;
-            tooltipsBackground.Height = backgroundHeight;
+            tooltipBlockNodes.Clear();
+            tooltipBlockSizes.Clear();
         }
 
     }

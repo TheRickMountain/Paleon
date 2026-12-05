@@ -81,6 +81,9 @@ namespace Technolithic
 
         public string Tooltips { get; set; } = "";
 
+        // Shown instead of Tooltips when set: text and pictures
+        public Tooltip Tooltip { get; set; }
+
         private List<MNode> childNodes;
         private List<MNode> childNodesToAdd;
 
@@ -233,13 +236,17 @@ namespace Technolithic
                     childNodes[i].Update(mouseX, mouseY);
                 }
 
-                if(cbOnIntersects != null || string.IsNullOrEmpty(Tooltips) == false)
+                if(cbOnIntersects != null || Tooltip != null || string.IsNullOrEmpty(Tooltips) == false)
                 {
                     if (Intersects(mouseX, mouseY))
                     {
                         cbOnIntersects?.Invoke(this);
-                    
-                        if(string.IsNullOrEmpty(Tooltips) == false)
+
+                        if (Tooltip != null)
+                        {
+                            GlobalUI.ShowTooltip(Tooltip);
+                        }
+                        else if(string.IsNullOrEmpty(Tooltips) == false)
                         {
                             GlobalUI.ShowTooltips(Tooltips);
                         }

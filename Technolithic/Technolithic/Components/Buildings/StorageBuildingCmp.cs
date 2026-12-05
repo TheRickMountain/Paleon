@@ -53,6 +53,7 @@ namespace Technolithic
                     throw new Exception("Capacity can't be more than max capacity!");
                 
                 currentCapacity = value;
+                Inventory.SetStorageCapacity(value);
 
                 OnCapacityChangedCallback?.Invoke(this);
             }
@@ -70,6 +71,7 @@ namespace Technolithic
             }
 
             currentCapacity = Storage.Capacity;
+            Inventory.SetStorageCapacity(currentCapacity);
         }
 
         public IEnumerable<KeyValuePair<Item, bool>> GetSortedFilters()
@@ -151,7 +153,7 @@ namespace Technolithic
                                 break;
                         }
 
-                        Inventory.ItemItemContainerPair.Add(item, new List<ItemContainer>());
+                        Inventory.SetStorageAllowed(item, filters[item]);
                     }
                 }
             }
@@ -226,12 +228,16 @@ namespace Technolithic
         private void SetSolidsFilter(Item item, bool allow)
         {
             if (!filters.ContainsKey(item))
+            {
                 filters.Add(item, allow);
+                Inventory.SetStorageAllowed(item, allow);
+            }
 
             if (filters[item] == allow)
                 return;
 
             filters[item] = allow;
+            Inventory.SetStorageAllowed(item, allow);
 
             if (allow == false)
             {
@@ -289,9 +295,8 @@ namespace Technolithic
                 image.Active = false;
 
             int count = 0;
-            foreach (var kvp in Inventory.ItemItemContainerPair)
+            foreach (Item item in Inventory.GetItems())
             {
-                Item item = kvp.Key;
                 int weight = Inventory.GetInventoryFactWeight(item);
 
                 // Если предмета нету в инвентаре, то не отображаем его
@@ -405,8 +410,7 @@ namespace Technolithic
         public void SetPriority(int value)
         {
             Priority = value;
-
-            GameplayScene.WorldManager.StorageManager.SortStorageThatHaveEmptySpaceForItemsByPriority();
+            Inventory.SetLevel(value);
         }
     }
 }

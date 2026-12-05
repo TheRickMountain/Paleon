@@ -176,6 +176,8 @@ namespace Technolithic
 
             TechnologyDatabase.Initialize(ContentDirectory);
 
+            TooltipDatabase.Initialize(ContentDirectory);
+
             MainMenuScene = new MainMenuScene();
 
             Scene = MainMenuScene;

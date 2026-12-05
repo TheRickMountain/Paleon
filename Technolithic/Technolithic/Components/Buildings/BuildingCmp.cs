@@ -107,7 +107,7 @@ namespace Technolithic
             fuelString = Localization.GetLocalizedText("fuel");
             consumptionString = Localization.GetLocalizedText("consumption");
 
-            Inventory = new Inventory(this);
+            Inventory = new Inventory(GameplayScene.Instance.World.Inventories, this);
             Inventory.CountsInTotalResourcesChart = false;
 
             Sprite = BuildingSprite.Create(buildingTemplate, Direction);
@@ -336,6 +336,8 @@ namespace Technolithic
 
             Placement.UseTargetPatternAsTargets();
 
+            GameplayScene.Instance.World.InventoryLocator.Place(Inventory);
+
             if (BuildingTemplate.FuelConsumer != null)
             {
                 ConsumableFuelDictionary = new Dictionary<Item, bool>();
@@ -448,7 +450,11 @@ namespace Technolithic
 
             OnBuildingDestructedCallback?.Invoke(this);
             OnRemovedCallback?.Invoke(this);
+
+            Inventory.Release();
         }
+
+        public void GetLocation(List<int> zones, out Point position) => Placement.GetLocation(zones, out position);
 
         protected void ThrowAllItems()
         {

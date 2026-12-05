@@ -1,20 +1,14 @@
-﻿using System;
+﻿using Microsoft.Xna.Framework;
+using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Technolithic
 {
+    // The old inventory API over InventoryStore: items, reservations and expectations live in the store.
+    // The owner, callbacks, the resources chart and building requirements stay here
     public class Inventory
     {
-        private const float ALLOWED_DURABILITY_DIFFERENCE = 0.2f;
-
-        public Dictionary<Item, List<ItemContainer>> ItemItemContainerPair = new Dictionary<Item, List<ItemContainer>>();
-        public Dictionary<Item, int> InventoryToAdd { get; private set; }
-        public Dictionary<Item, int> InventoryRequired { get; private set; }
-        private Dictionary<Item, int> inventoryReserved;
-        private Dictionary<Item, int> inventoryFactWeight;
-
-        public int TotalItemToAddCount { get; set; }
+        public Dictionary<Item, int> InventoryRequired { get; private set; } = new Dictionary<Item, int>();
 
         public Action<Inventory, Item, int> OnRequiredItemWeightChanged { get; set; }
         public Action<Inventory, Item, int> OnItemAddedCallback { get; set; }
@@ -27,103 +21,82 @@ namespace Technolithic
         public BuildingCmp BuildingCmp => SupplyTarget as BuildingCmp;
         public CreatureCmp CreatureCmp { get; private set; }
 
-        public int TotalItemsCount { get; private set; }
-        public int TotalReservedCount { get; private set; }
+        public InventoryId Id { get; private set; }
+
+        public InventoryLocator Locator { get; internal set; }
+
+        // A released inventory belongs to a removed owner: it reads as empty and ignores changes
+        public bool IsReleased => Id.IsNone;
+
+        public int TotalItemsCount => IsReleased ? 0 : store.TotalCount(Id);
+        public int TotalReservedCount => IsReleased ? 0 : store.TotalLegacyReserved(Id) + store.TotalReservedByTransfers(Id);
+        public int TotalItemToAddCount => IsReleased ? 0 : store.TotalLegacyExpected(Id) + store.TotalExpectedByTransfers(Id);
 
         // Storages are listed in WorldManager.StoragesThatHaveItemsV2 by the items they hold
         public bool IsStorage { get; set; }
         public bool CountsInTotalResourcesChart { get; set; } = true;
 
-        public Inventory(Tile tile)
+        private readonly InventoryStore store;
+        private readonly InventoryRole role;
+        private readonly List<ItemStack> stacksBuffer = new List<ItemStack>();
+        private readonly List<Item> itemsBuffer = new List<Item>();
+        private readonly List<TransferId> transfersBuffer = new List<TransferId>();
+
+        public Inventory(InventoryStore store, Tile tile) : this(store, InventoryRole.Giver)
         {
             Tile = tile;
-            Initialize();
         }
 
-        public Inventory(ISupplyTarget supplyTarget)
+        public Inventory(InventoryStore store, ISupplyTarget supplyTarget)
+            : this(store, supplyTarget is StorageBuildingCmp ? InventoryRole.Storage : InventoryRole.Building)
         {
             SupplyTarget = supplyTarget;
-            Initialize();
         }
 
-        public Inventory(CreatureCmp creatureCmp)
+        public Inventory(InventoryStore store, CreatureCmp creatureCmp) : this(store, InventoryRole.Hands)
         {
             CreatureCmp = creatureCmp;
-            Initialize();
         }
 
-        private void Initialize()
+        private Inventory(InventoryStore store, InventoryRole role)
         {
-            InventoryToAdd = new Dictionary<Item, int>();
-            InventoryRequired = new Dictionary<Item, int>();
-            inventoryReserved = new Dictionary<Item, int>();
-            inventoryFactWeight = new Dictionary<Item, int>();
+            this.store = store;
+            this.role = role;
+            Id = store.Create(role, tag: this);
         }
 
-        public void PopItemContainer(ItemContainer itemContainer)
+        public static Inventory Of(InventoryStore store, InventoryId id)
         {
-            Item item = itemContainer.Item;
-            int weight = itemContainer.FactWeight;
-            List<ItemContainer> inventoryItemContainers = ItemItemContainerPair[item];
-
-            inventoryFactWeight[item] -= itemContainer.FactWeight;
-
-            if (CountsInTotalResourcesChart)
-                GameplayScene.Instance.TotalResourcesChart.AddItem(item, -weight);
-
-            inventoryItemContainers.Remove(itemContainer);
-
-            TotalItemsCount -= weight;
-
-            OnItemRemovedCallback?.Invoke(this, item, weight);
-
-            UpdateStorageListing(item);
+            return store.Exists(id) ? store.GetTag(id) as Inventory : null;
         }
 
         public List<ItemContainer> PopItem(Item item, int weight)
         {
-            int lastWeight = weight;
-            List<ItemContainer> toPopItemContainers = new List<ItemContainer>();
+            List<ItemContainer> popped = new List<ItemContainer>();
 
-            List<ItemContainer> inventoryItemContainers = ItemItemContainerPair[item];
+            if (IsReleased || weight <= 0)
+                return popped;
 
-            inventoryFactWeight[item] -= weight;
+            int canTake = store.CanTake(Id, item);
 
-            if (CountsInTotalResourcesChart)
-                GameplayScene.Instance.TotalResourcesChart.AddItem(item, -weight);
-
-            foreach (var itemContainer in inventoryItemContainers)
+            if (weight > canTake)
             {
-                if(itemContainer.FactWeight > weight)
-                {
-                    itemContainer.FactWeight -= weight;
-                    toPopItemContainers.Add(new ItemContainer(item, weight, itemContainer.Durability));
-                    break;
-                }
-                else
-                {
-                    weight -= itemContainer.FactWeight;
-                    toPopItemContainers.Add(new ItemContainer(item, itemContainer.FactWeight, itemContainer.Durability));
-                    itemContainer.FactWeight = 0;
-                }
+                Console.WriteLine($"Inventory: asked for {weight} {item.Name}, can take {canTake}");
+                weight = canTake;
+
+                if (weight == 0)
+                    return popped;
             }
 
-            // Удаление всех пустых itemContainer
-            for (int i = inventoryItemContainers.Count - 1; i >= 0; i--)
-            {
-                if (inventoryItemContainers[i].FactWeight == 0)
-                {
-                    inventoryItemContainers.RemoveAt(i);
-                }
-            }
+            stacksBuffer.Clear();
+            store.Take(Id, item, weight, stacksBuffer);
 
-            TotalItemsCount -= lastWeight;
+            foreach (ItemStack stack in stacksBuffer)
+                popped.Add(new ItemContainer(item, stack.Count, stack.Durability));
 
-            OnItemRemovedCallback?.Invoke(this, item, lastWeight);
+            RaiseRemoved(item, weight);
 
-            UpdateStorageListing(item);
-
-            return toPopItemContainers;
+            return popped;
         }
 
         public void AddCargo(Item item, int weight)
@@ -147,73 +120,127 @@ namespace Technolithic
             Item item = newIC.Item;
             int weight = newIC.FactWeight;
 
+            if (weight < 0 || IsReleased)
+            {
+                Console.WriteLine($"Inventory: {weight} {item.Name} not added, released: {IsReleased}");
+                return;
+            }
+
+            store.Add(Id, item, weight, newIC.Durability);
+
+            RaiseAdded(item, weight);
+        }
+
+        // Spoiled stacks leave like popped items: the chart, callbacks and listings see them
+        public void Decay(Item item, float amount, List<ItemStack> spoiled)
+        {
+            if (IsReleased)
+                return;
+
+            int firstSpoiled = spoiled.Count;
+            store.Decay(Id, item, amount, spoiled);
+
+            for (int i = firstSpoiled; i < spoiled.Count; i++)
+                RaiseRemoved(item, spoiled[i].Count);
+        }
+
+        // The resources chart, building demand, callbacks and the storage listing see every change the same way
+        private void RaiseAdded(Item item, int weight)
+        {
             if (CountsInTotalResourcesChart)
                 GameplayScene.Instance.TotalResourcesChart.AddItem(item, weight);
 
-            if (inventoryFactWeight.ContainsKey(item) == false)
-            {
-                inventoryFactWeight.Add(item, weight);
-            }
-            else
-            {
-                inventoryFactWeight[item] += weight;
-            }
-
-            // Если инвентарь уже имеет предмет, то удаляем добавляемый itemContainer и прибавляем его общий вес к старому itemContainer
-            if (ItemItemContainerPair.ContainsKey(item))
-            {
-                if (item.IsStackable)
-                {
-                    List<ItemContainer> itemContainers = ItemItemContainerPair[item];
-                    ItemContainer oldIC = FindItemContainerToStackWith(newIC, itemContainers);
-
-                    if (oldIC != null)
-                    {
-                        oldIC.Durability = CalculateAverageDurability(oldIC.FactWeight, oldIC.Durability,
-                                newIC.FactWeight, newIC.Durability);
-
-                        oldIC.FactWeight = oldIC.FactWeight + newIC.FactWeight;
-                    }
-                    else
-                    {
-                        itemContainers.Add(newIC);
-                    }
-
-                    // INFO: Sorting the array of products from stale to the freshest, so
-                    // that when creatures choose products, they choose the stale ones
-                    itemContainers.Sort((x, y) => x.Durability.CompareTo(y.Durability));
-                }
-                else
-                {
-                    bool success = false;
-                    foreach (var itemContainer in ItemItemContainerPair[item])
-                    {
-                        if (itemContainer.Durability == newIC.Durability)
-                        {
-                            itemContainer.FactWeight += newIC.FactWeight;
-                            newIC.FactWeight = 0;
-                            success = true;
-                            break;
-                        }
-                    }
-
-                    if (success == false)
-                    {
-                        ItemItemContainerPair[item].Add(newIC);
-                    }
-                }
-            }
-            else
-            {
-                ItemItemContainerPair.Add(item, new List<ItemContainer>() { newIC });
-            }
-
-            TotalItemsCount += weight;
+            SyncWanted(item);
 
             OnItemAddedCallback?.Invoke(this, item, weight);
 
             UpdateStorageListing(item);
         }
+
+        private void RaiseRemoved(Item item, int weight)
+        {
+            if (CountsInTotalResourcesChart)
+                GameplayScene.Instance.TotalResourcesChart.AddItem(item, -weight);
+
+            SyncWanted(item);
+
+            OnItemRemovedCallback?.Invoke(this, item, weight);
+
+            UpdateStorageListing(item);
+        }
+
+        #region Transfers: the new labors move items with these, the old systems see the same callbacks as before
+
+        public static TransferId ReserveTransfer(Inventory from, Inventory to, Item item, int count)
+        {
+            TransferId transfer = from.store.Reserve(from.Id, to.Id, item, count);
+
+            from.OnReservedWeightChanged?.Invoke(from, item, count);
+            to.OnItemToAddAddedCallback?.Invoke(to, item, count);
+
+            return transfer;
+        }
+
+        // Returns how many were picked up: spoiled items may be missing, the target stops expecting them
+        public static int PickUpTransfer(TransferId transfer, Inventory hands)
+        {
+            InventoryStore store = hands.store;
+            TransferInfo info = store.GetTransfer(transfer);
+            Inventory from = Of(store, info.From);
+            Inventory to = Of(store, info.To);
+
+            int picked = store.PickUp(transfer, hands.Id);
+
+            if (picked > 0)
+            {
+                from?.RaiseRemoved(info.Item, picked);
+                hands.RaiseAdded(info.Item, picked);
+            }
+
+            from?.OnReservedWeightChanged?.Invoke(from, info.Item, -info.Count);
+
+            if (picked < info.Count)
+                to?.OnItemToAddAddedCallback?.Invoke(to, info.Item, -(info.Count - picked));
+
+            return picked;
+        }
+
+        // Returns how many were delivered: what no longer fits stays in the hands
+        public static int DeliverTransfer(TransferId transfer, Inventory hands)
+        {
+            InventoryStore store = hands.store;
+            TransferInfo info = store.GetTransfer(transfer);
+            Inventory to = Of(store, info.To);
+
+            int delivered = store.Deliver(transfer, hands.Id);
+
+            if (delivered > 0)
+            {
+                hands.RaiseRemoved(info.Item, delivered);
+                to?.RaiseAdded(info.Item, delivered);
+            }
+
+            to?.OnItemToAddAddedCallback?.Invoke(to, info.Item, -info.Count);
+
+            return delivered;
+        }
+
+        // Carried items stay in the hands
+        public static void CancelTransfer(InventoryStore store, TransferId transfer)
+        {
+            TransferInfo info = store.GetTransfer(transfer);
+            Inventory from = Of(store, info.From);
+            Inventory to = Of(store, info.To);
+
+            store.Cancel(transfer);
+
+            if (info.IsCarried == false)
+                from?.OnReservedWeightChanged?.Invoke(from, info.Item, -info.Count);
+
+            to?.OnItemToAddAddedCallback?.Invoke(to, info.Item, -info.Count);
+        }
+
+        #endregion
 
         private void UpdateStorageListing(Item item)
         {
@@ -244,60 +271,19 @@ namespace Technolithic
             }
         }
 
-        private ItemContainer FindItemContainerToStackWith(ItemContainer ic, List<ItemContainer> icList)
-        {
-            for (int i = 0; i < icList.Count; i++)
-            {
-                ItemContainer oldIc = icList[i];
-
-                if (CanStack(ic, oldIc, ALLOWED_DURABILITY_DIFFERENCE)) return oldIc;
-            }
-
-            return null;
-        }
-
-        private float CalculateAverageDurability(int amount1, float durability1, int amount2, float durability2)
-        {
-            int totalAmount = amount1 + amount2;
-
-            return (amount1 * durability1 + amount2 * durability2) / totalAmount;
-        }
-
-        private bool CanStack(ItemContainer ic1, ItemContainer ic2, float allowedDurabilityDifference)
-        {
-            if (ic1.Item != ic2.Item) return false;
-
-            if (ic1.Item.IsStackable == false || ic2.Item.IsStackable == false) return false;
-
-            if (ic1.Item.Durability <= 0) return true;
-
-            float durabilityPercent1 = ic1.Durability / ic1.Item.Durability;
-
-            float durabilityPercent2 = ic2.Durability / ic2.Item.Durability;
-
-            float durabilityDiff = Math.Abs(durabilityPercent1 - durabilityPercent2);
-
-            return durabilityDiff <= allowedDurabilityDifference;
-        }
-
         public void ReserveItemWeight(Item item, int weight)
         {
-            TotalReservedCount += weight;
+            if (IsReleased)
+                return;
 
-            if (inventoryReserved.ContainsKey(item) == false)
-                inventoryReserved.Add(item, weight);
-            else
-                inventoryReserved[item] += weight;
+            store.AdjustLegacyReserved(Id, item, weight);
 
             OnReservedWeightChanged?.Invoke(this, item, weight);
         }
 
         public int GetInventoryReservedWeight(Item item)
         {
-            if (!inventoryReserved.ContainsKey(item))
-                return 0;
-            else
-                return inventoryReserved[item];
+            return IsReleased ? 0 : store.LegacyReserved(Id, item) + store.ReservedByTransfers(Id, item);
         }
 
         public int GetInventoryRequiredWeight(Item item)
@@ -310,10 +296,7 @@ namespace Technolithic
 
         public int GetInventoryToAddWeight(Item item)
         {
-            if (!InventoryToAdd.ContainsKey(item))
-                return 0;
-            else
-                return InventoryToAdd[item];
+            return IsReleased ? 0 : store.LegacyExpected(Id, item) + store.ExpectedByTransfers(Id, item);
         }
 
         public virtual int GetInventoryRequiredMinusToAddWeight(Item item)
@@ -327,18 +310,15 @@ namespace Technolithic
 
         public int GetInventoryFactWeight(Item item)
         {
-            if (!inventoryFactWeight.ContainsKey(item))
-                return 0;
-
-            return inventoryFactWeight[item];
+            return IsReleased ? 0 : store.Count(Id, item);
         }
 
         public int GetAvailableItemCount(Item item)
         {
-            int factWeight = GetInventoryFactWeight(item);
-            int reservedWeight = GetInventoryReservedWeight(item);
+            if (IsReleased)
+                return 0;
 
-            return factWeight - reservedWeight;
+            return store.Count(Id, item) - GetInventoryReservedWeight(item);
         }
 
         public void AddRequiredWeight(Item item, int weight)
@@ -351,57 +331,35 @@ namespace Technolithic
             else
                 InventoryRequired[item] += weight;
 
-            if(SupplyTarget != null)
-            {
-                if (GameplayScene.WorldManager.BuildingsThatRequireItemsV2.ContainsKey(item) == false)
-                    GameplayScene.WorldManager.BuildingsThatRequireItemsV2.Add(item, new List<Inventory>());
-
-                if(InventoryRequired[item] > 0)
-                {
-                    if (GameplayScene.WorldManager.BuildingsThatRequireItemsV2[item].Contains(this) == false)
-                        GameplayScene.WorldManager.BuildingsThatRequireItemsV2[item].Add(this);
-                }
-                else
-                {
-                    if (GameplayScene.WorldManager.BuildingsThatRequireItemsV2[item].Contains(this))
-                        GameplayScene.WorldManager.BuildingsThatRequireItemsV2[item].Remove(this);
-                }
-            }
+            SyncWanted(item);
 
             OnRequiredItemWeightChanged?.Invoke(this, item, weight);
         }
 
-        public void AddToAddWeight(Item item, int weight)
+        // Until buildings move to the new labors, demand keeps the old meaning: Required is what is still to bring,
+        // so the store wants what is held plus that
+        private void SyncWanted(Item item)
         {
-            if (weight == 0)
+            if (role != InventoryRole.Building || IsReleased)
                 return;
 
-            if (!InventoryToAdd.ContainsKey(item))
-                InventoryToAdd.Add(item, weight);
-            else
-                InventoryToAdd[item] += weight;
+            store.SetWanted(Id, item, Math.Max(0, store.Count(Id, item) + GetInventoryRequiredWeight(item)));
+        }
 
-            TotalItemToAddCount += weight;
+        public void AddToAddWeight(Item item, int weight)
+        {
+            if (weight == 0 || IsReleased)
+                return;
+
+            store.AdjustLegacyExpected(Id, item, weight);
 
             OnItemToAddAddedCallback?.Invoke(this, item, weight);
         }
 
         public void ClearCargo()
         {
-            foreach (var kvp in ItemItemContainerPair)
-            {
-                Item item = kvp.Key;
-                int factWeight = GetInventoryFactWeight(item);
-                if (factWeight == 0)
-                    continue;
-
-                foreach (var itemContainer in PopItem(item, factWeight))
-                {
-                   
-                }
-            }
-
-            ItemItemContainerPair.Clear();
+            foreach (Item item in GetItems())
+                PopItem(item, GetInventoryFactWeight(item));
         }
 
         public void ClearRequiredWeight()
@@ -423,11 +381,11 @@ namespace Technolithic
         {
             List<Tuple<int, int, float>> items = new List<Tuple<int, int, float>>();
 
-            foreach (var kvp in ItemItemContainerPair)
+            foreach (Item item in GetItems())
             {
-                foreach (var itemContainer in kvp.Value)
+                foreach (ItemStack stack in store.Stacks(Id, item))
                 {
-                    items.Add(Tuple.Create(itemContainer.Item.Id, itemContainer.FactWeight, itemContainer.Durability));
+                    items.Add(Tuple.Create(item.Id, stack.Count, stack.Durability));
                 }
             }
 
@@ -436,20 +394,13 @@ namespace Technolithic
 
         public void ThrowCargo(Tile tile)
         {
-            foreach(var kvp in ItemItemContainerPair)
+            foreach (Item item in GetItems())
             {
-                Item item = kvp.Key;
-                int factWeight = GetInventoryFactWeight(item);
-                if (factWeight == 0)
-                    continue;
-                    
-                foreach (var itemContainer in PopItem(item, factWeight))
+                foreach (var itemContainer in PopItem(item, GetInventoryFactWeight(item)))
                 {
                     tile.World.TileItems.Drop(tile, itemContainer);
                 }
             }
-
-            ItemItemContainerPair.Clear();
         }
 
         public void ThrowCargo(Tile tile, Item item, int weight)
@@ -460,9 +411,98 @@ namespace Technolithic
             }
         }
 
-        public IEnumerable<KeyValuePair<Item, List<ItemContainer>>> GetCargoEnumerable()
+        // Items held now, in the order they first appeared; a new list, so the inventory may change while it's walked
+        public List<Item> GetItems()
         {
-            return ItemItemContainerPair.AsEnumerable();
+            List<Item> items = new List<Item>();
+
+            if (IsReleased == false)
+                store.GetItems(Id, items);
+
+            return items;
+        }
+
+        public Item GetFirstItem()
+        {
+            if (IsReleased)
+                return null;
+
+            store.GetItems(Id, itemsBuffer);
+
+            return itemsBuffer.Count > 0 ? itemsBuffer[0] : null;
+        }
+
+        public ReadOnlySpan<ItemStack> GetStacks(Item item)
+        {
+            return IsReleased ? ReadOnlySpan<ItemStack>.Empty : store.Stacks(Id, item);
+        }
+
+        public void SetStorageAllowed(Item item, bool isAllowed)
+        {
+            if (IsReleased == false)
+                store.SetAllowed(Id, item, isAllowed);
+        }
+
+        public void SetStorageCapacity(int capacity)
+        {
+            if (IsReleased == false)
+                store.SetCapacity(Id, capacity);
+        }
+
+        public void SetLevel(int level)
+        {
+            if (IsReleased == false)
+                store.SetLevel(Id, Math.Clamp(level, InventoryPriority.MinLevel, InventoryPriority.MaxLevel));
+        }
+
+        // Where trips to this inventory are measured to and the zones carriers reach it from
+        public void GetLocation(List<int> zones, out Point position)
+        {
+            zones.Clear();
+            position = Point.Zero;
+
+            if (Tile != null)
+            {
+                position = new Point(Tile.X, Tile.Y);
+
+                if (Tile.Room != null)
+                    zones.Add(Tile.Room.Id);
+            }
+            else if (SupplyTarget != null)
+            {
+                SupplyTarget.GetLocation(zones, out position);
+            }
+        }
+
+        // Called once the owner is gone; items still inside are lost, as they were with the old inventory.
+        // Transfers still promising its items or space are cancelled, so the other side gets its callbacks
+        public void Release()
+        {
+            if (IsReleased)
+                return;
+
+            store.GetTransfers(Id, transfersBuffer);
+
+            foreach (TransferId transfer in transfersBuffer)
+                CancelTransfer(store, transfer);
+
+            foreach (Item item in GetItems())
+            {
+                Console.WriteLine($"Inventory: {GetInventoryFactWeight(item)} {item.Name} lost on release");
+
+                int canTake = store.CanTake(Id, item);
+
+                if (canTake > 0)
+                {
+                    stacksBuffer.Clear();
+                    store.Take(Id, item, canTake, stacksBuffer);
+                }
+            }
+
+            Locator?.Remove(this);
+
+            store.Destroy(Id);
+            Id = InventoryId.None;
         }
 
         public Tile GetReachableTile(CreatureCmp creatureCmp)
@@ -508,11 +548,9 @@ namespace Technolithic
 
                 info = $"\n{Localization.GetLocalizedText("durability")}:";
 
-                List<ItemContainer> itemContainers = ItemItemContainerPair[item];
-
-                foreach(var itemContainer in itemContainers)
+                foreach (ItemStack stack in GetStacks(item))
                 {
-                    info += "\n" + itemContainer.GetDurabilityInfo();
+                    info += "\n" + new ItemContainer(item, stack.Count, stack.Durability).GetDurabilityInfo();
                 }
 
                 return info;

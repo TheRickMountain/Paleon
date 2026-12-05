@@ -1,5 +1,6 @@
 ﻿using Microsoft.Xna.Framework;
 using System;
+using System.Collections.Generic;
 
 namespace Technolithic
 {
@@ -26,7 +27,7 @@ namespace Technolithic
         {
             Placement = new BuildingPlacement(buildingTemplate, direction);
 
-            Inventory = new Inventory(this);
+            Inventory = new Inventory(GameplayScene.Instance.World.Inventories, this);
             Inventory.CountsInTotalResourcesChart = false;
 
             Sprite = BuildingSprite.Create(buildingTemplate, Placement.Direction);
@@ -51,6 +52,8 @@ namespace Technolithic
             }
 
             Placement.UseNeighbourTilesAsTargets();
+
+            GameplayScene.Instance.World.InventoryLocator.Place(Inventory);
 
             foreach (var kvp in BuildingTemplate.BuildingRecipe)
             {
@@ -87,6 +90,8 @@ namespace Technolithic
 
             OnCompletedCallback?.Invoke(this, building);
             OnRemovedCallback?.Invoke(this);
+
+            Inventory.Release();
 
             return building;
         }
@@ -144,9 +149,13 @@ namespace Technolithic
             OnRemovedCallback?.Invoke(this);
 
             Inventory.OnItemAddedCallback -= OnItemAdded;
+
+            Inventory.Release();
         }
 
         public Tile GetApproachableTile(CreatureCmp creature) => Placement.GetReachableTile(creature);
+
+        public void GetLocation(List<int> zones, out Point position) => Placement.GetLocation(zones, out position);
 
         public Room GetRoom() => Placement.GetRoom();
 

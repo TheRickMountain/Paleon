@@ -7,14 +7,15 @@ namespace Technolithic
 
         public List<Inventory> Inventories { get; private set; }
 
-        private float timer;
+        // Spoiling can empty a pile, and an empty pile leaves Inventories while they are walked
+        private readonly List<Inventory> inventoriesToDecay = new List<Inventory>();
+        private readonly List<ItemStack> spoiled = new List<ItemStack>();
 
-        private Dictionary<Inventory, List<ItemContainer>> itemContainersToRemove;
+        private float timer;
 
         public ItemsDecayer()
         {
             Inventories = new List<Inventory>();
-            itemContainersToRemove = new Dictionary<Inventory, List<ItemContainer>>();
         }
 
         public void Update(Season currentSeason)
@@ -25,7 +26,10 @@ namespace Technolithic
 
             timer = 0.0f;
 
-            foreach (var inventory in Inventories)
+            inventoriesToDecay.Clear();
+            inventoriesToDecay.AddRange(Inventories);
+
+            foreach (var inventory in inventoriesToDecay)
             {
                 for (int i = 0; i < ItemDatabase.Decayable.Count; i++)
                 {
@@ -44,42 +48,16 @@ namespace Technolithic
                         }
                     }
 
-                    if (inventory.ItemItemContainerPair.TryGetValue(item, out List<ItemContainer> itemContainers))
+                    spoiled.Clear();
+                    inventory.Decay(item, spoilagePerMinute, spoiled);
+
+                    foreach (ItemStack _ in spoiled)
                     {
-                        foreach (var itemContainer in itemContainers)
-                        {
-                            itemContainer.Durability -= spoilagePerMinute;
-
-                            if (itemContainer.Durability <= 0)
-                            {
-                                GameplayScene.UIRootNodeScript.NotificationsUI.GetComponent<NotificationsUIScript>()
-                                    .AddNotification($"{item.Name} {Localization.GetLocalizedText("spoiled").ToLower()}", NotificationLevel.WARNING);
-
-                                if (itemContainersToRemove.ContainsKey(inventory) == false)
-                                {
-                                    itemContainersToRemove.Add(inventory, new List<ItemContainer>());
-                                }
-
-                                itemContainersToRemove[inventory].Add(itemContainer);
-                            }
-                        }
+                        GameplayScene.UIRootNodeScript.NotificationsUI.GetComponent<NotificationsUIScript>()
+                            .AddNotification($"{item.Name} {Localization.GetLocalizedText("spoiled").ToLower()}", NotificationLevel.WARNING);
                     }
                 }
             }
-
-            // Removing spoiled items
-            foreach (var kvp in itemContainersToRemove)
-            {
-                Inventory inventory = kvp.Key;
-                List<ItemContainer> itemContainers = kvp.Value;
-
-                foreach (var itemContainer in itemContainers)
-                {
-                    inventory.PopItemContainer(itemContainer);
-                }
-            }
-
-            itemContainersToRemove.Clear();
         }
     }
 }

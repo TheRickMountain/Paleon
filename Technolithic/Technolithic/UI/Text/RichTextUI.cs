@@ -22,6 +22,21 @@ namespace Technolithic
             }
         }
 
+        // Lines longer than this are wrapped; null keeps every line whole
+        public int? WrapWidth
+        {
+            get { return rtl.Width; }
+            set
+            {
+                if (rtl.Width == value)
+                    return;
+
+                rtl.Width = value;
+
+                UpdateSizes();
+            }
+        }
+
         public Color Color { get; set; } = Color.White;
 
         private bool outlined = false;

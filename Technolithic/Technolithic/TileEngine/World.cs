@@ -11,7 +11,13 @@ namespace Technolithic
 
         public PathTileGraph<Tile> PathTileGraph { get; private set; }
 
-        public TileItemStore TileItems { get; } = new TileItemStore();
+        public InventoryStore Inventories { get; } = new InventoryStore();
+
+        public InventoryLocator InventoryLocator { get; }
+
+        public TripPlanner TripPlanner { get; }
+
+        public TileItemStore TileItems { get; }
 
         private Tile[,] tiles;
         private MChunk[,] chunks;
@@ -31,6 +37,10 @@ namespace Technolithic
 
         public World(int width, int height, WorldSaveData worldSaveData)
         {
+            InventoryLocator = new InventoryLocator(Inventories);
+            TripPlanner = new TripPlanner(Inventories);
+            TileItems = new TileItemStore(Inventories, InventoryLocator);
+
             if (worldSaveData != null)
             {
                 Width = worldSaveData.Width;
@@ -712,16 +722,7 @@ namespace Technolithic
         // The tile shows the first item it holds.
         private void OnTileItemsChanged(Inventory pile, Item item, int weight)
         {
-            int shownItemId = 0;
-
-            foreach (Item pileItem in pile.ItemItemContainerPair.Keys)
-            {
-                if (pile.GetInventoryFactWeight(pileItem) > 0)
-                {
-                    shownItemId = pileItem.Id;
-                    break;
-                }
-            }
+            int shownItemId = pile.GetFirstItem()?.Id ?? 0;
 
             itemTileMap.SetCell(pile.Tile.X, pile.Tile.Y, shownItemId);
         }

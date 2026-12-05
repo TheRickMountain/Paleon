@@ -76,13 +76,11 @@ namespace Technolithic
         // Коллекция складов имеющих свободное место для предметов
         public Dictionary<int, List<BuildingCmp>> BuildingsToDestruct { get; private set; } = new Dictionary<int, List<BuildingCmp>>();
         // Коллекция складов имеющих предметы
-        public Dictionary<Item, List<Inventory>> BuildingsThatRequireItemsV2 { get; private set; } = new Dictionary<Item, List<Inventory>>();
         public Dictionary<Item, List<Inventory>> StoragesThatHaveItemsV2 {get; private set; } = new Dictionary<Item, List<Inventory>>();
         
         private HaulLabor haulLabor = new HaulLabor();
         private DestructLabor destructLabor = new DestructLabor();
-        private SupplyFromStorageLabor supplyStorageLabor = new SupplyFromStorageLabor();
-        private SupplyFromTileLabor supplyFromTileLabor = new SupplyFromTileLabor();
+        private SupplyLabor supplyLabor = new SupplyLabor();
         private FishLabor fishLabor = new FishLabor();
         private EmptyFishTrapLabor emptyFishTrapLabor = new EmptyFishTrapLabor();
         private EmptyBeeHiveLabor emptyBeeHiveLabor = new EmptyBeeHiveLabor();
@@ -117,21 +115,13 @@ namespace Technolithic
             LaborManager = new LaborManager();
             buildingManager = new BuildingManager();
 
-            haulLabor.Repeat = true;
-            haulLabor.IsMultiCreatureLabor = true;
             LaborManager.Add(haulLabor);
 
             destructLabor.Repeat = true;
             destructLabor.IsMultiCreatureLabor = true;
             LaborManager.Add(destructLabor);
 
-            supplyStorageLabor.Repeat = true;
-            supplyStorageLabor.IsMultiCreatureLabor = true;
-            LaborManager.Add(supplyStorageLabor);
-
-            supplyFromTileLabor.Repeat = true;
-            supplyFromTileLabor.IsMultiCreatureLabor = true;
-            LaborManager.Add(supplyFromTileLabor);
+            LaborManager.Add(supplyLabor);
 
             fishLabor.Repeat = true;
             fishLabor.IsMultiCreatureLabor = true;
@@ -570,9 +560,6 @@ namespace Technolithic
                 if (TilesThatHaveItems.ContainsKey(roomId) == false)
                     TilesThatHaveItems.Add(roomId, new Dictionary<Item, List<Inventory>>());
 
-                if (StorageManager.StorageThatHaveEmptySpaceForItems.ContainsKey(roomId) == false)
-                    StorageManager.StorageThatHaveEmptySpaceForItems.Add(roomId, new Dictionary<Item, List<Inventory>>());
-
                 if (BuildingsToDestruct.ContainsKey(roomId) == false)
                     BuildingsToDestruct.Add(roomId, new List<BuildingCmp>());
             }
@@ -580,8 +567,9 @@ namespace Technolithic
             // Попытка распихнуть все строения id которых уже не существуют в новые коллекции
             List<int> roomIdsToRemove = new List<int>();
 
+            GameplayScene.Instance.World.InventoryLocator.LocateAll();
+
             ReallocateInventories(roomsIds, roomIdsToRemove, TilesThatHaveItems);
-            ReallocateInventories(roomsIds, roomIdsToRemove, StorageManager.StorageThatHaveEmptySpaceForItems);
             ReallocateBuildings(roomsIds, roomIdsToRemove, BuildingsToDestruct);
 
             // Попытка распихнуть строения находящиеся в roomId == -1 в действующие roomId
@@ -600,8 +588,6 @@ namespace Technolithic
                 int roomId = roomIdsToRemove[i];
 
                 TilesThatHaveItems.Remove(roomId);
-
-                StorageManager.StorageThatHaveEmptySpaceForItems.Remove(roomId);
 
                 BuildingsToDestruct.Remove(roomId);
             }

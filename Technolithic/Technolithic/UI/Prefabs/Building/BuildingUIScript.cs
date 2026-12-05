@@ -26,6 +26,7 @@ namespace Technolithic
         private BigButton copySettingsButton;
         private BigButton gatherButton;
         private BigButton mineButton;
+        private BigButton priorityButton;
         private BigButton cleanUpManureButton;
         private BigButton autoMineSpawnedDepositsButton;
         private BigButton tradeButton;
@@ -95,6 +96,9 @@ namespace Technolithic
             tradeButton.Tooltips = Localization.GetLocalizedText("trade");
             tradeButton.GetComponent<ButtonScript>().AddOnClickedCallback(OnTradeButtonPressed);
 
+            priorityButton = new BigButton(ParentNode.Scene, ResourceManager.PriorityIcon, false, false);
+            priorityButton.GetComponent<ButtonScript>().AddOnClickedCallback(OnPriorityButtonPressedCallback);
+            priorityButton.Tooltips = Localization.GetLocalizedText("priority");
 
             returnHomeButton = new MTextButtonUI(ParentNode.Scene);
             returnHomeButton.GetComponent<ButtonScript>().AddOnClickedCallback(OnReturnHomeButtonPressedCallback);
@@ -243,6 +247,12 @@ namespace Technolithic
         {
             MineBuildingCmp mineBuilding = selectedBuilding as MineBuildingCmp;
             mineBuilding.AutoMineSpawnedDeposits = !mineBuilding.AutoMineSpawnedDeposits;
+        }
+
+        public void OnPriorityButtonPressedCallback(bool value, ButtonScript buttonScript)
+        {
+            StorageBuildingCmp storage = selectedBuilding as StorageBuildingCmp;
+            GameplayScene.UIRootNodeScript.OpenPriorityUI(storage);
         }
 
         public void OnReturnHomeButtonPressedCallback(bool value, ButtonScript buttonScript)
@@ -469,6 +479,8 @@ namespace Technolithic
                     {
                         buttonsListView.AddItem(copySettingsButton);
                     }
+
+                    buttonsListView.AddItem(priorityButton);
                 }
                 else if(selectedBuilding.BuildingTemplate.BuildingType == BuildingType.Deposit)
                 {

@@ -40,11 +40,7 @@ namespace Technolithic
         public Dictionary<int, bool> StorageFilters { get; set; }
         public AllowanceMode AllowanceMode { get; set; }
         public int StorageCapacity { get; set; }
-        // Only read: older saves kept the storage priority here, from -4 to 4
         public int StoragePriority { get; set; }
-
-        // 1 to 9; missing in older saves
-        public int? InventoryLevel { get; set; }
 
         public float CurrentCraftingProgress { get; set; }
         public Dictionary<int, int> CraftingRecipesToCraft { get; set; }

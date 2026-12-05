@@ -33,7 +33,7 @@ namespace Technolithic
 
         public Storage Storage { get; private set; }
 
-        public int Priority => Inventory.Level;
+        public int Priority { get; private set; } = 0;
 
         public int MaxCapacity { get { return Storage.Capacity; } }
 
@@ -391,6 +391,7 @@ namespace Technolithic
 
             buildingSaveData.AllowanceMode = AllowanceMode;
             buildingSaveData.StorageCapacity = CurrentCapacity;
+            buildingSaveData.StoragePriority = Priority;
 
             return buildingSaveData;
         }
@@ -401,13 +402,14 @@ namespace Technolithic
 
             info += Storage.GetInformation();
 
-            info += $"\n{Localization.GetLocalizedText("storage_fill_order")}: {Priority}";
+            info += $"\n{Localization.GetLocalizedText("priority")}: {Priority}";
 
             return info;
         }
 
         public void SetPriority(int value)
         {
+            Priority = value;
             Inventory.SetLevel(value);
         }
     }

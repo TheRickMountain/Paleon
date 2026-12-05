@@ -7,8 +7,7 @@ namespace Technolithic
         None,
         Irrigation,
         Illumination,
-        MovementSpeed,
-        Priority
+        MovementSpeed
     }
 
     public class GameOverlayManager : OverlayManager<GameOverlayType>
@@ -25,9 +24,6 @@ namespace Technolithic
             RegisterOverlay(new IrrigationOverlay(world));
             RegisterOverlay(new IlluminationOverlay(world));
             RegisterOverlay(new MovementSpeedOverlay(world));
-
-            // Turned on by the urgency action, so it has no overlay button
-            RegisterOverlay(GameOverlayType.Priority, new PriorityOverlay(world));
         }
 
         private void RegisterOverlay(GameOverlay gameOverlay)

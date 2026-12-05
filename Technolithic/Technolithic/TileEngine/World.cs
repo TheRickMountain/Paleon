@@ -115,9 +115,6 @@ namespace Technolithic
                                 }
                             }
                         }
-
-                        if (tileSaveData.PileLevel.HasValue)
-                            TileItems.GetPile(tile)?.SetLevel(tileSaveData.PileLevel.Value);
                     }
                 }
             }
@@ -717,7 +714,6 @@ namespace Technolithic
             foreach (Inventory pile in TileItems.Piles)
             {
                 worldSaveData.Tiles[pile.Tile.X, pile.Tile.Y].InventoryItems = pile.GetItemsSaveData();
-                worldSaveData.Tiles[pile.Tile.X, pile.Tile.Y].PileLevel = pile.Level;
             }
 
             return worldSaveData;

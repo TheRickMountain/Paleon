@@ -526,14 +526,6 @@ namespace Technolithic
                         DoLaborAction(CurrentAction);
                         break;
                 }
-
-                if (CurrentAction == MyAction.Priority && GameplayScene.MouseTile != null)
-                {
-                    string urgency = PriorityTool.Describe(GameplayScene.MouseTile, GameplayScene.Instance.World.TileItems);
-
-                    if (urgency != null)
-                        GlobalUI.ShowTooltips(urgency);
-                }
             }
 
             if (pickSprite.Active)
@@ -763,11 +755,7 @@ namespace Technolithic
 
                         if (selectedRectangle != Rectangle.Empty)
                         {
-                            Color frameColor = CurrentAction == MyAction.Priority
-                                ? PriorityTool.GetColor(PriorityTool.SelectedLevel)
-                                : Color.White;
-
-                            RenderManager.HollowRect(selectedRectangle, frameColor);
+                            RenderManager.HollowRect(selectedRectangle, Color.White);
                         }
                     }
                     break;
@@ -797,38 +785,10 @@ namespace Technolithic
             }
         }
 
-        // The urgency numbers are shown only while the urgency action is active
-        private GameOverlayType overlayBeforeUrgency = GameOverlayType.None;
-
-        private void EnterUrgencyAction()
-        {
-            overlayBeforeUrgency = GameplayScene.Instance.OverlayManager.CurrentOverlayType;
-            GameplayScene.Instance.OverlayManager.SetOverlay(GameOverlayType.Priority);
-
-            GameplayScene.UIRootNodeScript.OpenPriorityFiltersUI();
-        }
-
-        private void LeaveUrgencyAction()
-        {
-            if (GameplayScene.Instance.OverlayManager.CurrentOverlayType == GameOverlayType.Priority)
-                GameplayScene.Instance.OverlayManager.SetOverlay(overlayBeforeUrgency);
-
-            GameplayScene.UIRootNodeScript.ClosePriorityFiltersUI();
-        }
-
-        public void SetActionIcon(MyTexture icon, Color color)
-        {
-            tileSelectorIcon.Texture = icon;
-            tileSelectorIcon.Color = color;
-        }
-
         public void SetMyAction(MyAction myAction, MyTexture icon)
         {
             if (CurrentAction == myAction)
                 return;
-
-            if (CurrentAction == MyAction.Priority)
-                LeaveUrgencyAction();
 
             CurrentAction = myAction;
 
@@ -858,10 +818,6 @@ namespace Technolithic
                     if (myAction == MyAction.Destruct)
                     {
                         GameplayScene.UIRootNodeScript.OpenDestructFiltersUI();
-                    }
-                    else if (myAction == MyAction.Priority)
-                    {
-                        EnterUrgencyAction();
                     }
 
                     tileSelector.Color = Color.White * 0f;
@@ -1437,7 +1393,7 @@ namespace Technolithic
 
                                                     storage.SetAllowanceMode(BuildingSaveDataForCopy.AllowanceMode);
                                                     storage.CurrentCapacity = BuildingSaveDataForCopy.StorageCapacity;
-                                                    storage.SetPriority(BuildingSaveDataForCopy.InventoryLevel ?? InventoryPriority.DefaultLevel);
+                                                    storage.SetPriority(BuildingSaveDataForCopy.StoragePriority);
                                                 }
                                             }
                                             break;
@@ -1515,9 +1471,6 @@ namespace Technolithic
                         break;
                     case MyAction.Destruct:
                         DestructFilters.MarkForDestruction(tiles, GameplayScene.Instance.ProgressTree);
-                        break;
-                    case MyAction.Priority:
-                        PriorityTool.Apply(tiles, GameplayScene.Instance.World.TileItems);
                         break;
                 }
             }

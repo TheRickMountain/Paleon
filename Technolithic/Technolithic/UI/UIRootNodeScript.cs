@@ -38,7 +38,7 @@ namespace Technolithic
         private DestructFiltersUI destructFiltersUI;
         private TileLayerUI tileLayerUI;
         private BuildRecipeUI buildingRecipeUI;
-        private PriorityFiltersUI priorityFiltersUI;
+        private PriorityUI priorityUI;
         private TimeControllerUI timeControllerUI;
         private WorldStateUI worldStateUI;
         private LevelUI levelUI;
@@ -120,7 +120,7 @@ namespace Technolithic
 
             buildingRecipeUI = (BuildRecipeUI)ParentNode.GetChildByName("BuildingRecipe");
 
-            priorityFiltersUI = (PriorityFiltersUI)ParentNode.GetChildByName("PriorityFilters");
+            priorityUI = (PriorityUI)ParentNode.GetChildByName("Priority");
 
             timeControllerUI = (TimeControllerUI)ParentNode.GetChildByName("TimeController");
 
@@ -444,16 +444,10 @@ namespace Technolithic
             OpenMainPanel(achievementsUI);
         }
 
-        public void OpenPriorityFiltersUI()
+        public void OpenPriorityUI(StorageBuildingCmp storage)
         {
-            CloseEntityPanel();
-            OpenEntityPanel(priorityFiltersUI);
-        }
-
-        public void ClosePriorityFiltersUI()
-        {
-            if (priorityFiltersUI.Active)
-                CloseEntityPanel();
+            priorityUI.GetComponent<PriorityUIScript>().Open(storage);
+            OpenEntityPanel(priorityUI);
         }
 
         public void OpenBuildingTemplateRecipeUI(BuildingTemplate buildingTemplate)

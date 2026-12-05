@@ -22,8 +22,7 @@ namespace Technolithic
         CopySettings,
         Mine,
         Gather,
-        None,
-        Priority
+        None
     }
 
     public class ActionPanelUI : MNode

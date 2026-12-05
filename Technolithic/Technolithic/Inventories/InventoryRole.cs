@@ -13,10 +13,8 @@ namespace Technolithic
 
     public readonly struct InventoryPriority : IComparable<InventoryPriority>
     {
-        // As the number keys: 1 is the least urgent, 9 the most
-        public const int MinLevel = 1;
-        public const int MaxLevel = 9;
-        public const int DefaultLevel = 5;
+        public const int MinLevel = -4;
+        public const int MaxLevel = 4;
 
         public InventoryRole Role { get; }
         public int Level { get; }
@@ -42,12 +40,6 @@ namespace Technolithic
         public bool IsHigherThan(InventoryPriority other)
         {
             return CompareTo(other) > 0;
-        }
-
-        // Older saves kept the storage priority from -4 to 4, with 0 as the default
-        public static int FromOldStoragePriority(int priority)
-        {
-            return Math.Clamp(priority + DefaultLevel, MinLevel, MaxLevel);
         }
 
         public static void CheckLevel(int level)

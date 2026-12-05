@@ -85,9 +85,17 @@ namespace Technolithic
 
         public WindSpeed WindSpeed { get; private set; }
 
-        public WorldState(WorldStateSaveData worldStateSaveData)
+        public Wind Wind { get; private set; }
+
+        private readonly WindSettings windSettings;
+
+        public WorldState(WorldStateSaveData worldStateSaveData, WindSettings windSettings)
         {
+            this.windSettings = windSettings;
+
             GenerateSchedule();
+
+            WindDirection windDirection = WindDirection.Right;
 
             if (worldStateSaveData == null)
             {
@@ -117,7 +125,10 @@ namespace Technolithic
                 CurrentSeasonAlpha = worldStateSaveData.CurrentSeasonAlpha;
                 LastSeasonAlpha = worldStateSaveData.LastSeasonAlpha;
                 WindSpeed = worldStateSaveData.WindSpeed;
+                windDirection = worldStateSaveData.WindDirection;
             }
+
+            Wind = new Wind(windSettings, GetWindSpeedModificator(), windDirection);
         }
 
         public float GetDayProgressPercent()
@@ -186,6 +197,8 @@ namespace Technolithic
             }
 
             TimeOfDayColor = DayColorChanger.GetTimeOfDayColor(currentMinute, MINUTES_PER_HOUR, CurrentWeather, hourInfos);
+
+            Wind.Update(Engine.GameDeltaTime);
         }
 
         private void NextDay()
@@ -205,7 +218,8 @@ namespace Technolithic
                 CurrentSeasonAlpha = 0.0f;
             }
 
-            WindSpeed = MyRandom.GetRandomEnumValue<WindSpeed>();
+            SetWind(MyRandom.GetRandomEnumValue<WindSpeed>(),
+                Wind.NextDirection(Wind.Direction, windSettings.DirectionFlipChance, MyRandom.NextFloat()));
 
             UpdateGrassGrowth();
 
@@ -285,6 +299,12 @@ namespace Technolithic
             throw new Exception($"Missing return value for enum: {WindSpeed}");
         }
 
+        public void SetWind(WindSpeed windSpeed, WindDirection direction)
+        {
+            WindSpeed = windSpeed;
+            Wind.SetTarget(GetWindSpeedModificator(), direction);
+        }
+
         public WorldStateSaveData GetSaveData()
         {
             WorldStateSaveData worldStateSaveData = new WorldStateSaveData();
@@ -297,6 +317,7 @@ namespace Technolithic
             worldStateSaveData.CurrentSeasonAlpha = CurrentSeasonAlpha;
             worldStateSaveData.LastSeasonAlpha = LastSeasonAlpha;
             worldStateSaveData.WindSpeed = WindSpeed;
+            worldStateSaveData.WindDirection = Wind.Direction;
 
             return worldStateSaveData;
         }

@@ -9,10 +9,26 @@ namespace Technolithic
     public class WindPoweredEnergySourceCmp : EnergySourceCmp
     {
 
+        private readonly Animation processAnimation;
+
         public WindPoweredEnergySourceCmp(BuildingTemplate buildingTemplate, Direction direction) 
             : base(buildingTemplate, direction)
         {
-            
+            if (buildingTemplate.Animated)
+            {
+                processAnimation = Sprite?.GetAnimation("Process");
+            }
+        }
+
+        public override void Update()
+        {
+            base.Update();
+
+            if (processAnimation != null)
+            {
+                float windStrength = GameplayScene.Instance.WorldState.Wind.Strength;
+                processAnimation.FramesPerSecond = Math.Max(1, (int)MathF.Round(BuildingTemplate.AnimationSpeed * windStrength));
+            }
         }
 
         public override int GetActualEnergyOutput()

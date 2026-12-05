@@ -236,7 +236,7 @@ namespace Technolithic
 
         public override void Render()
         {
-            Sprite?.Render();
+            RenderSprite();
 
             if (BuildingTemplate.FuelConsumer != null)
             {
@@ -268,6 +268,17 @@ namespace Technolithic
                     }
                 }
             }
+        }
+
+        private void RenderSprite()
+        {
+            if (Sprite == null)
+                return;
+
+            if (BuildingTemplate.SwayAmplitude > 0)
+                WindSwayRenderer.Render(Sprite, Entity.Position, BuildingTemplate.SwayAmplitude);
+            else
+                Sprite.Render();
         }
 
         public void Place(Tile[,] tiles, float currentFuelCondition)

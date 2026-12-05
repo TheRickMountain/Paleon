@@ -7,6 +7,7 @@
   "category": "Agriculture",
   "buildingLaborType": "Plant",
   "animated": false,
+  "swayAmplitude": 2.5,
   "rotatable": false,
   "cloneable": true,
   "requireBuilding": true,

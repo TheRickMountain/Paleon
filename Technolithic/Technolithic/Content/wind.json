@@ -1,0 +1,18 @@
+{
+  "changeRate": 0.05,
+  "directionFlipChance": 0.25,
+  "smokeDrift": 15,
+  "gusts": {
+    "strength": 0.3,
+    "frequency": 0.3,
+    "patchSize": 96,
+    "patchSpeed": 48,
+    "patchEvolution": 0.2
+  },
+  "sway": {
+    "lean": 0.3,
+    "swing": 0.6,
+    "waveLength": 128,
+    "waveFrequency": 0.6
+  }
+}

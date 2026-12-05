@@ -10,12 +10,20 @@ namespace Technolithic
     public class SmokeManager
     {
 
+        private const float RiseSpeed = 12.5f;
+
         private List<Smoke> smokeList = new List<Smoke>();
 
         private MyTexture smokeSprite;
 
-        public SmokeManager()
+        private readonly Wind wind;
+        private readonly float windDrift;
+
+        public SmokeManager(Wind wind, float windDrift)
         {
+            this.wind = wind;
+            this.windDrift = windDrift;
+
             smokeSprite = ResourceManager.GetTexture("smoke");
         }
 
@@ -30,12 +38,13 @@ namespace Technolithic
 
         public void Update()
         {
+            Vector2 velocity = new Vector2(wind.Velocity * windDrift, -RiseSpeed);
+
             for (int i = smokeList.Count - 1; i >= 0; i--)
             {
                 Smoke smoke = smokeList[i];
 
-                smoke.Position.X += 5f * Engine.GameDeltaTime / 2;
-                smoke.Position.Y -= 25 * Engine.GameDeltaTime / 2;
+                smoke.Position += velocity * Engine.GameDeltaTime;
                 smoke.Alpha -= Engine.GameDeltaTime / 2;
 
                 if (smoke.Alpha <= 0.0f)

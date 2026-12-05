@@ -6,6 +6,7 @@
   "type": "WindPoweredEnergySource",
   "category": "Mechanisms",
   "animated": true,
+  "animationSpeed": 8,
   "rotatable": false,
   "cloneable": true,
   "requireBuilding": true,

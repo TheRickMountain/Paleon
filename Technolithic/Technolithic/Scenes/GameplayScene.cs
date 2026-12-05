@@ -143,7 +143,7 @@ namespace Technolithic
                 ResourcesLimitManager = new ResourcesLimitManager(null);
                 ProblemIndicatorManager = new ProblemIndicatorManager();
                 CreateWorld(null);
-                WorldState = new WorldState(null);
+                WorldState = new WorldState(null, Engine.Instance.WindSettings);
                 WeatherSoundManager = new WeatherSoundManager(WorldState);
                 NomadsManager = new NomadsManager(null);
                 AnimalSpawnManager = new AnimalSpawnManager();
@@ -223,7 +223,7 @@ namespace Technolithic
                 ProblemIndicatorManager = new ProblemIndicatorManager();
 
                 CreateWorld(saveManager.Data.WorldSaveData);
-                WorldState = new WorldState(saveManager.Data.WorldStateSaveData);
+                WorldState = new WorldState(saveManager.Data.WorldStateSaveData, Engine.Instance.WindSettings);
                 WeatherSoundManager = new WeatherSoundManager(WorldState);
                 NomadsManager = new NomadsManager(saveManager.Data.NomadsManagerSaveData);
                 AnimalSpawnManager = new AnimalSpawnManager();
@@ -757,7 +757,7 @@ namespace Technolithic
             WeatherSoundManager.Begin();
 
             StormManager = new StormManager();
-            SmokeManager = new SmokeManager();
+            SmokeManager = new SmokeManager(WorldState.Wind, Engine.Instance.WindSettings.SmokeDrift);
             MessageManager = new MMessageManager();
             BuildingRangeRenderer = new BuildingRangeRenderer();
 
@@ -1083,11 +1083,7 @@ namespace Technolithic
             }
 
             // Строения
-            RenderManager.SpriteBatch.Begin(
-                SpriteSortMode.Deferred,
-                BlendState.AlphaBlend,
-                SamplerState.PointClamp,
-                null, null, null, RenderManager.MainCamera.Transformation);
+            RenderManager.BeginMeshBatch(BlendState.AlphaBlend, SamplerState.PointClamp, RenderManager.MainCamera.Transformation);
 
             // Основные тайлмапы
             if (WorldState.LastSeasonAlpha > 0)
@@ -1146,7 +1142,7 @@ namespace Technolithic
 
             PrecipitationManager.Render();
 
-            RenderManager.SpriteBatch.End();
+            RenderManager.EndMeshBatch();
 
             if (isOverlayActive)
             {

@@ -20,6 +20,8 @@ namespace Technolithic
         public float CurrentMinute { get; set; }
         public Color TimeOfDayColor { get; set; }
         public WindSpeed WindSpeed { get; set; }
+        // Saves made before wind direction existed load with Right
+        public WindDirection WindDirection { get; set; }
 
     }
 }

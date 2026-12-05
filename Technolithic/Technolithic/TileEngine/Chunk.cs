@@ -85,7 +85,7 @@ namespace Technolithic
         {
             if (isVisible)
             {
-                RenderManager.SpriteBatch.Draw(renderTarget, destRect, Color.White);
+                RenderManager.Batch.Draw(renderTarget, destRect, null, Color.White, 0, Vector2.Zero, SpriteEffects.None);
             }
         }
 
@@ -93,7 +93,7 @@ namespace Technolithic
         {
             if (isVisible)
             {
-                RenderManager.SpriteBatch.Draw(renderTarget, destRect, color);
+                RenderManager.Batch.Draw(renderTarget, destRect, null, color, 0, Vector2.Zero, SpriteEffects.None);
             }
         }
 

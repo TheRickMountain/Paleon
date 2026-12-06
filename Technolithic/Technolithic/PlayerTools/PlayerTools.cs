@@ -374,10 +374,7 @@ namespace Technolithic
 
         public void DisbandSelectedSettlers()
         {
-            foreach (var settler in GetSelectedSettlers())
-            {
-                settler.Disband();
-            }
+            GameplayScene.Commands.Enqueue(new DisbandSettlersCommand(GetSelectedSettlers().ToList()));
         }
 
         public void MoveSelectedSettlersToTile(Tile targetTile)
@@ -390,29 +387,7 @@ namespace Technolithic
 
             ShowPickSprite(targetTile, Color.GreenYellow);
 
-            foreach (var settler in GetSelectedSettlers())
-            {
-                foreach (var checkTile in GetUnoccupiedTilesNearOf(targetTile))
-                {
-                    // Тайл находится вне досягаемости поселенца
-                    if (settler.Movement.CurrentTile.GetRoomId() != checkTile.GetRoomId())
-                        continue;
-
-                    // Поселенец перестает занимать тайл, который занимал
-                    if (settler.OccupiedTile != null)
-                    {
-                        settler.OccupiedTile.OccupiedBy = null;
-                        settler.OccupiedTile = null;
-                    }
-
-                    checkTile.OccupiedBy = settler;
-                    settler.OccupiedTile = checkTile;
-
-                    settler.SetLabor(new MoveToLabor(checkTile));
-
-                    break;
-                }
-            }
+            GameplayScene.Commands.Enqueue(new MoveSettlersCommand(GetSelectedSettlers().ToList(), new Point(targetTile.X, targetTile.Y)));
         }
 
         public void AttackCreatureWithSelectedSettlers(CreatureCmp targetCreature)
@@ -425,76 +400,7 @@ namespace Technolithic
 
             ShowPickSprite(targetCreature.Movement.CurrentTile, Color.OrangeRed);
 
-            foreach (var settler in GetSelectedSettlers())
-            {
-                if (settler.OccupiedTile != null)
-                {
-                    settler.OccupiedTile.OccupiedBy = null;
-                    settler.OccupiedTile = null;
-                }
-
-                settler.SetLabor(new AttackLabor(targetCreature));
-            }
-        }
-
-        private IEnumerable<Tile> GetUnoccupiedTilesNearOf(Tile baseTile)
-        {
-            HashSet<Tile> tilesToCheck = new HashSet<Tile>();
-            HashSet<Tile> checkedTiles = new HashSet<Tile>();
-            HashSet<Tile> tilesToRemove = new HashSet<Tile>();
-
-            tilesToCheck.Add(baseTile);
-
-            while (true)
-            {
-                tilesToRemove.Clear();
-
-                if (tilesToCheck.Count == 0)
-                    yield break;
-
-                foreach (Tile tile in tilesToCheck)
-                {
-                    if (tile.IsWalkable && tile.OccupiedBy == null)
-                    {
-                        yield return tile;
-                    }
-
-                    tilesToRemove.Add(tile);
-                }
-
-                foreach (Tile tile in tilesToRemove)
-                {
-                    checkedTiles.Add(tile);
-                    tilesToCheck.Remove(tile);
-                }
-
-                foreach (Tile tile in tilesToRemove)
-                {
-                    if (tile.TopTile?.Room != null && tilesToCheck.Contains(tile.TopTile) == false
-                        && checkedTiles.Contains(tile.TopTile) == false)
-                    {
-                        tilesToCheck.Add(tile.TopTile);
-                    }
-
-                    if (tile.LeftTile?.Room != null && tilesToCheck.Contains(tile.LeftTile) == false
-                       && checkedTiles.Contains(tile.LeftTile) == false)
-                    {
-                        tilesToCheck.Add(tile.LeftTile);
-                    }
-
-                    if (tile.BottomTile?.Room != null && tilesToCheck.Contains(tile.BottomTile) == false
-                        && checkedTiles.Contains(tile.BottomTile) == false)
-                    {
-                        tilesToCheck.Add(tile.BottomTile);
-                    }
-
-                    if (tile.RightTile?.Room != null && tilesToCheck.Contains(tile.RightTile) == false
-                        && checkedTiles.Contains(tile.RightTile) == false)
-                    {
-                        tilesToCheck.Add(tile.RightTile);
-                    }
-                }
-            }
+            GameplayScene.Commands.Enqueue(new AttackCreatureCommand(GetSelectedSettlers().ToList(), targetCreature));
         }
 
         private void DoLaborAction(MyAction action)
@@ -536,7 +442,13 @@ namespace Technolithic
                 }
                 else
                 {
-                    ApplyAreaAction(action, tiles);
+                    Rectangle area = new Rectangle(tiles[0, 0].X, tiles[0, 0].Y, tiles.GetLength(0), tiles.GetLength(1));
+                    IPlayerCommand command = CreateAreaCommand(action, area);
+
+                    if (command != null)
+                    {
+                        GameplayScene.Commands.Enqueue(command);
+                    }
                 }
             }
         }
@@ -585,329 +497,24 @@ namespace Technolithic
             }
         }
 
-        // Changes the world for a finished drag. Reads no input.
-        private void ApplyAreaAction(MyAction action, Tile[,] tiles)
+        // The command the tool gives for a finished drag over the area, in tile coordinates.
+        public IPlayerCommand CreateAreaCommand(MyAction action, Rectangle area)
         {
-            switch (action)
+            return action switch
             {
-                case MyAction.Gather:
-                    for (int x = 0; x < tiles.GetLength(0); x++)
-                    {
-                        for (int y = 0; y < tiles.GetLength(1); y++)
-                        {
-                            Tile tile = tiles[x, y];
-
-                            if (tile.Entity != null)
-                            {
-                                DepositCmp deposit = tile.Entity.Get<DepositCmp>();
-                                if (deposit != null && deposit.IsMarkedToObtain == false &&
-                                    deposit.BuildingTemplate.Deposit.RequiredToolType == ToolType.None)
-                                {
-                                    deposit.IsMarkedToObtain = true;
-                                }
-                            }
-                        }
-                    }
-                    break;
-                case MyAction.Slaughter:
-                    {
-                        List<Tile> selectedTiles = new List<Tile>();
-
-                        for (int x = 0; x < tiles.GetLength(0); x++)
-                        {
-                            for (int y = 0; y < tiles.GetLength(1); y++)
-                            {
-                                Tile tile = tiles[x, y];
-
-                                selectedTiles.Add(tile);
-                            }
-                        }
-
-                        foreach (var creature in GameplayScene.Instance.CreatureLayer.Entities)
-                        {
-                            AnimalCmp animal = creature.Get<AnimalCmp>();
-                            if (animal != null && animal.IsDomesticated)
-                            {
-                                Tile animalTile = animal.Movement.CurrentTile;
-                                if(selectedTiles.Contains(animalTile))
-                                {
-                                    animal.Slaughter = true;
-                                }
-                            }
-                        }
-                    }
-                    break;
-                case MyAction.Hunt:
-                    {
-                        List<Tile> selectedTiles = new List<Tile>();
-
-                        for (int x = 0; x < tiles.GetLength(0); x++)
-                        {
-                            for (int y = 0; y < tiles.GetLength(1); y++)
-                            {
-                                Tile tile = tiles[x, y];
-
-                                selectedTiles.Add(tile);
-                            }
-                        }
-
-                        foreach (var creature in GameplayScene.Instance.CreatureLayer.Entities)
-                        {
-                            AnimalCmp animal = creature.Get<AnimalCmp>();
-                            if (animal != null && animal.IsDomesticated == false)
-                            {
-                                Tile animalTile = animal.Movement.CurrentTile;
-                                if (selectedTiles.Contains(animalTile))
-                                {
-                                    animal.Hunt = true;
-                                }
-                            }
-                        }
-                    }
-                    break;
-                case MyAction.Mine:
-                    for (int x = 0; x < tiles.GetLength(0); x++)
-                    {
-                        for (int y = 0; y < tiles.GetLength(1); y++)
-                        {
-                            Tile tile = tiles[x, y];
-
-                            if (tile.Entity != null)
-                            {
-                                DepositCmp deposit = tile.Entity.Get<DepositCmp>();
-                                if (deposit != null && deposit.IsMarkedToObtain == false &&
-                                    deposit.BuildingTemplate.Deposit.RequiredToolType == ToolType.Pick)
-                                {
-                                    deposit.IsMarkedToObtain = true;
-                                }
-                            }
-                        }
-                    }
-                    break;
-                case MyAction.ChopCompletely:
-                    for (int x = 0; x < tiles.GetLength(0); x++)
-                    {
-                        for (int y = 0; y < tiles.GetLength(1); y++)
-                        {
-                            Tile tile = tiles[x, y];
-
-                            if(tile.Entity != null)
-                            {
-                                FarmPlot wildFarmPlot = tile.Entity.GetCompletedBuilding<FarmPlot>();
-                                if(wildFarmPlot != null &&wildFarmPlot.PlantData.ToolType == ToolType.Woodcutting)
-                                {
-                                    wildFarmPlot.Chop = true;
-                                }
-                            }
-                        }
-                    }
-                    break;
-                case MyAction.CutCompletely:
-                    for (int x = 0; x < tiles.GetLength(0); x++)
-                    {
-                        for (int y = 0; y < tiles.GetLength(1); y++)
-                        {
-                            Tile tile = tiles[x, y];
-
-                            if (tile.Entity != null)
-                            {
-                                FarmPlot wildFarmPlot = tile.Entity.GetCompletedBuilding<FarmPlot>();
-                                if (wildFarmPlot != null &&wildFarmPlot.PlantData.ToolType == ToolType.Harvesting)
-                                {
-                                    wildFarmPlot.Chop = true;
-                                }
-                            }
-                        }
-                    }
-                    break;
-                case MyAction.Cut:
-                    for (int x = 0; x < tiles.GetLength(0); x++)
-                    {
-                        for (int y = 0; y < tiles.GetLength(1); y++)
-                        {
-                            Tile tile = tiles[x, y];
-
-                            if (tile.Entity != null)
-                            {
-                                FarmPlot wildFarmPlot = tile.Entity.GetCompletedBuilding<FarmPlot>();
-                                if (wildFarmPlot != null &&wildFarmPlot.PlantData.ToolType == ToolType.Harvesting)
-                                {
-                                    wildFarmPlot.Harvest = true;
-                                }
-                            }
-                        }
-                    }
-                    break;
-                case MyAction.Chop:
-                    for (int x = 0; x < tiles.GetLength(0); x++)
-                    {
-                        for (int y = 0; y < tiles.GetLength(1); y++)
-                        {
-                            Tile tile = tiles[x, y];
-
-                            if (tile.Entity != null)
-                            {
-                                FarmPlot wildFarmPlot = tile.Entity.GetCompletedBuilding<FarmPlot>();
-                                if (wildFarmPlot != null &&wildFarmPlot.PlantData.ToolType == ToolType.Woodcutting)
-                                {
-                                    wildFarmPlot.Harvest = true;
-                                }
-                            }
-                        }
-                    }
-                    break;
-                case MyAction.CopySettings:
-                    BuildingTemplate copiedBuildingTemplate = Engine.Instance.Buildings[BuildingSaveDataForCopy.BuildingTemplateName];
-
-                    // Коллекция во избежание повторного вставления копированных данных
-                    List<BuildingCmp> wasPastedBuildings = new List<BuildingCmp>();
-
-                    for (int x = 0; x < tiles.GetLength(0); x++)
-                    {
-                        for (int y = 0; y < tiles.GetLength(1); y++)
-                        {
-                            Tile tile = tiles[x, y];
-
-                            if(tile.Entity != null)
-                            {
-                                switch(copiedBuildingTemplate.BuildingType)
-                                {
-                                    case BuildingType.FarmPlot:
-                                        {
-                                            FarmPlot farmPlot = tile.Entity.GetCompletedBuilding<FarmPlot>();
-                                            if (farmPlot != null && farmPlot.IsWild == false 
-                                                && wasPastedBuildings.Contains(farmPlot) == false)
-                                            {
-                                                wasPastedBuildings.Add(farmPlot);
-
-                                                GameplayScene.Instance.MessageManager.ShowMessage($"+", farmPlot.Entity.Position);
-
-                                                farmPlot.Irrigate = BuildingSaveDataForCopy.Irrigate;
-                                                farmPlot.Fertilize = BuildingSaveDataForCopy.Fertilize;
-                                            }
-                                        }
-                                        break;
-                                    case BuildingType.AnimalPen:
-                                        {
-                                            AnimalPenBuildingCmp animalPenBuilding = tile.Entity.GetCompletedBuilding<AnimalPenBuildingCmp>();
-                                            if(animalPenBuilding != null
-                                                && wasPastedBuildings.Contains(animalPenBuilding) == false
-                                                && animalPenBuilding.BuildingTemplate == copiedBuildingTemplate)
-                                            {
-                                                wasPastedBuildings.Add(animalPenBuilding);
-
-                                                GameplayScene.Instance.MessageManager.ShowMessage($"+", animalPenBuilding.Entity.Position);
-
-                                                foreach(var kvp in BuildingSaveDataForCopy.AnimalsFilters)
-                                                {
-                                                    animalPenBuilding.SetAnimalFilter(
-                                                        AnimalTemplateDatabase.GetAnimalTemplateByName(kvp.Key),
-                                                        kvp.Value);
-                                                }
-                                            }
-                                        }
-                                        break;
-                                    case BuildingType.Stockpile:
-                                        {
-                                            StorageBuildingCmp storage = tile.Entity.GetCompletedBuilding<StorageBuildingCmp>();
-                                            if(storage != null 
-                                                && wasPastedBuildings.Contains(storage) == false
-                                                && storage.BuildingTemplate == copiedBuildingTemplate)
-                                            {
-                                                wasPastedBuildings.Add(storage);
-
-                                                GameplayScene.Instance.MessageManager.ShowMessage($"+", storage.Entity.Position);
-
-                                                foreach (var kvp in BuildingSaveDataForCopy.StorageFilters)
-                                                {
-                                                    if (ItemDatabase.GetItemById(kvp.Key) != null)
-                                                    {
-                                                        storage.SetItemFilter(ItemDatabase.GetItemById(kvp.Key), kvp.Value);
-                                                    }
-                                                }
-
-                                                storage.SetAllowanceMode(BuildingSaveDataForCopy.AllowanceMode);
-                                                storage.CurrentCapacity = BuildingSaveDataForCopy.StorageCapacity;
-                                                storage.SetPriority(BuildingSaveDataForCopy.StoragePriority);
-                                            }
-                                        }
-                                        break;
-                                    case BuildingType.Crafter:
-                                        {
-                                            CrafterBuildingCmp crafter = tile.Entity.GetCompletedBuilding<CrafterBuildingCmp>();
-                                            if (crafter != null 
-                                                && wasPastedBuildings.Contains(crafter) == false 
-                                                && crafter.BuildingTemplate == copiedBuildingTemplate)
-                                            {
-                                                wasPastedBuildings.Add(crafter);
-
-                                                GameplayScene.Instance.MessageManager.ShowMessage($"+", crafter.Entity.Position);
-
-                                                foreach (var kvp in BuildingSaveDataForCopy.CraftingRecipesToCraft)
-                                                {
-                                                    int craftingRecipeId = kvp.Key;
-                                                    int craftingRecipeCraftNumber = kvp.Value;
-
-                                                    if(crafter.Crafter.IdCraftingRecipePair.ContainsKey(craftingRecipeId))
-                                                    {
-                                                        CraftingRecipe craftingRecipe = crafter.Crafter.IdCraftingRecipePair[craftingRecipeId];
-
-                                                        crafter.SetCraftingRecipeV2(craftingRecipe, craftingRecipeCraftNumber);
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        break;
-                                }
-
-                            }
-                        }
-                    }
-                    break;
-                case MyAction.Cancel:
-                    for (int x = 0; x < tiles.GetLength(0); x++)
-                    {
-                        for (int y = 0; y < tiles.GetLength(1); y++)
-                        {
-                            Tile tile = tiles[x, y];
-
-                            ConstructionSiteCmp constructionSite = tile.Entity.GetConstructionSite();
-                            BuildingCmp building = tile.Entity.GetCompletedBuilding();
-
-                            if (constructionSite != null)
-                            {
-                                constructionSite.Cancel();
-                            }
-                            else if (building != null)
-                            {
-                                if(building is FarmPlot)
-                                {
-                                    FarmPlot farmPlot = building as FarmPlot;
-                                    if(farmPlot.Chop)
-                                    {
-                                        farmPlot.Chop = false;
-                                    }
-
-                                    if(farmPlot.Harvest)
-                                    {
-                                        farmPlot.Harvest = false;
-                                    }
-                                }
-                                else if(building is DepositCmp)
-                                {
-                                    DepositCmp deposit = building as DepositCmp;
-                                    deposit.IsMarkedToObtain = false;
-                                }
-
-                                building.Destruct = false;
-                            }
-                        }
-                    }
-                    break;
-                case MyAction.Destruct:
-                    DestructFilters.MarkForDestruction(tiles, GameplayScene.Instance.ProgressTree);
-                    break;
-            }
+                MyAction.Gather => new MarkDepositsCommand(area, ToolType.None),
+                MyAction.Mine => new MarkDepositsCommand(area, ToolType.Pick),
+                MyAction.Cut => new MarkPlantsCommand(area, ToolType.Harvesting, false),
+                MyAction.Chop => new MarkPlantsCommand(area, ToolType.Woodcutting, false),
+                MyAction.CutCompletely => new MarkPlantsCommand(area, ToolType.Harvesting, true),
+                MyAction.ChopCompletely => new MarkPlantsCommand(area, ToolType.Woodcutting, true),
+                MyAction.Hunt => new HuntAnimalsCommand(area),
+                MyAction.Slaughter => new SlaughterAnimalsCommand(area),
+                MyAction.CopySettings => new CopyBuildingSettingsCommand(area, BuildingSaveDataForCopy),
+                MyAction.Cancel => new CancelMarksCommand(area),
+                MyAction.Destruct => new MarkForDestructionCommand(area, DestructFilters.GetActive(GameplayScene.Instance.ProgressTree)),
+                _ => null
+            };
         }
 
         private bool IsOnlyOneTileWasSelected(Tile[,] tiles)
@@ -942,11 +549,8 @@ namespace Technolithic
                     int x = buildingTemplateTile.X;
                     int y = buildingTemplateTile.Y;
 
-                    Entity entity = GameplayScene.WorldManager.TryToBuild(CurrentBuildingTemplate, x, y, currentBuildingDirection);
-                    if (entity != null)
-                    {
-                        ResourceManager.BuildingSoundEffect.Play();
-                    }
+                    GameplayScene.Commands.Enqueue(new PlaceBuildingCommand(CurrentBuildingTemplate, x, y, currentBuildingDirection),
+                        () => ResourceManager.BuildingSoundEffect.Play());
                 }
 
                 if (MInput.Mouse.ReleasedLeftButton)

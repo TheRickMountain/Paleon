@@ -58,6 +58,8 @@ namespace Technolithic
 
         public static PlayerTools PlayerTools { get; private set; }
 
+        public static PlayerCommandQueue Commands { get; private set; }
+
         public World World { get; private set; } 
 
         private Layer entityLayer;
@@ -135,6 +137,7 @@ namespace Technolithic
 
             GameplayCamera = new GameplayCamera(false);
 
+            Commands = new PlayerCommandQueue();
             PlayerTools = new PlayerTools();
 
             if (string.IsNullOrEmpty(saveFileName))
@@ -945,6 +948,7 @@ namespace Technolithic
                 UpdateFrame();
 
                 MInput.ForbidReads("simulation update");
+                Commands.ExecuteAll();
                 UpdateSimulation();
                 MInput.AllowReads();
 
@@ -970,7 +974,7 @@ namespace Technolithic
             }
         }
 
-        // Once per frame: the player's input, tools and the view.
+        // Once per frame: the player's input, tools and the view. Tools don't change the world, they queue commands.
         private void UpdateFrame()
         {
             UpdateMouseWorldPosition();

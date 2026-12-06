@@ -49,6 +49,13 @@ namespace Technolithic
         public static bool Active = true;
         public static bool Disabled = false;
 
+        // When set, replace the devices' state, also while the window is inactive:
+        // e.g. an autotest that clicks, drags and presses keys like a player.
+        public static Func<MouseState> MouseSource { get; set; }
+        public static Func<KeyboardState> KeyboardSource { get; set; }
+
+        public static bool HasSource => MouseSource != null || KeyboardSource != null;
+
         private static string readsForbiddenDuring;
 
         internal static void Initialize()
@@ -70,7 +77,7 @@ namespace Technolithic
 
         internal static void Update()
         {
-            if (Engine.Instance.IsActive && Active)
+            if ((Engine.Instance.IsActive && Active) || HasSource)
             {
                 //Keyboard.UpdateNull();
                 //Mouse.UpdateNull();
@@ -144,7 +151,7 @@ namespace Technolithic
             internal void Update()
             {
                 PreviousState = CurrentState;
-                CurrentState = Microsoft.Xna.Framework.Input.Keyboard.GetState();
+                CurrentState = KeyboardSource?.Invoke() ?? Microsoft.Xna.Framework.Input.Keyboard.GetState();
             }
 
             internal void UpdateNull()
@@ -268,7 +275,7 @@ namespace Technolithic
             internal void Update()
             {
                 PreviousState = CurrentState;
-                CurrentState = Microsoft.Xna.Framework.Input.Mouse.GetState();
+                CurrentState = MouseSource?.Invoke() ?? Microsoft.Xna.Framework.Input.Mouse.GetState();
             }
 
             internal void UpdateNull()

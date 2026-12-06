@@ -269,17 +269,10 @@ namespace Technolithic
         {
             var saveData = base.GetSaveData();
 
-            saveData.HutAssignedCreatures = new List<Guid>();
+            saveData.HutAssignedCreatureIds = new List<int>();
             for (int i = 0; i < Assignable.Slots; i++)
             {
-                if(assignedCreatures[i] != null)
-                {
-                    saveData.HutAssignedCreatures.Add(assignedCreatures[i].Id);
-                }
-                else
-                {
-                    saveData.HutAssignedCreatures.Add(Guid.Empty);
-                }
+                saveData.HutAssignedCreatureIds.Add(assignedCreatures[i]?.Entity.Id ?? 0);
             }
 
             return saveData;

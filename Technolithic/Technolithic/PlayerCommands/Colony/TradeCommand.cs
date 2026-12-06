@@ -3,11 +3,14 @@
 namespace Technolithic
 {
     // Sells goods from the storages and gets the bought ones at the trading post; the trader keeps the rest.
-    public sealed record TradeCommand(TradingPostBuildingCmp Post, IReadOnlyDictionary<ITradable, int> ToBuy,
+    public sealed record TradeCommand(int PostId, IReadOnlyDictionary<ITradable, int> ToBuy,
         IReadOnlyDictionary<ITradable, int> ToSell) : IPlayerCommand
     {
         public bool Execute()
         {
+            if (GameplayScene.Entities.TryGet(PostId, out TradingPostBuildingCmp post) == false)
+                return false;
+
             foreach (var kvp in ToSell)
             {
                 ITradable tradable = kvp.Key;
@@ -38,7 +41,7 @@ namespace Technolithic
                 }
             }
 
-            Tile traderCurrentTile = Post.GetReachableTile();
+            Tile traderCurrentTile = post.GetReachableTile();
 
             foreach (var kvp in ToBuy)
             {
@@ -62,16 +65,16 @@ namespace Technolithic
                 }
             }
 
-            Post.SetAssortment(GetRemainingGoods());
+            post.SetAssortment(GetRemainingGoods(post));
 
             return true;
         }
 
-        private Dictionary<ITradable, int> GetRemainingGoods()
+        private Dictionary<ITradable, int> GetRemainingGoods(TradingPostBuildingCmp post)
         {
             Dictionary<ITradable, int> remaining = new Dictionary<ITradable, int>();
 
-            foreach (var (good, quantity) in Post.GetGoods())
+            foreach (var (good, quantity) in post.GetGoods())
             {
                 remaining.Add(good, quantity - (ToBuy.TryGetValue(good, out int bought) ? bought : 0));
             }

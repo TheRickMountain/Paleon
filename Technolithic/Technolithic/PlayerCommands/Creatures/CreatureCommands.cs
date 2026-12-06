@@ -1,95 +1,119 @@
 ﻿namespace Technolithic
 {
-    public sealed record SetHuntCommand(AnimalCmp Animal, bool Hunt) : IPlayerCommand
+    public sealed record SetHuntCommand(int AnimalId, bool Hunt) : IPlayerCommand
     {
         public bool Execute()
         {
-            Animal.Hunt = Hunt;
+            if (GameplayScene.Entities.TryGet(AnimalId, out AnimalCmp animal) == false)
+                return false;
+
+            animal.Hunt = Hunt;
             return true;
         }
     }
 
-    public sealed record SetSlaughterCommand(AnimalCmp Animal, bool Slaughter) : IPlayerCommand
+    public sealed record SetSlaughterCommand(int AnimalId, bool Slaughter) : IPlayerCommand
     {
         public bool Execute()
         {
-            Animal.Slaughter = Slaughter;
+            if (GameplayScene.Entities.TryGet(AnimalId, out AnimalCmp animal) == false)
+                return false;
+
+            animal.Slaughter = Slaughter;
             return true;
         }
     }
 
-    public sealed record SetDomesticateCommand(AnimalCmp Animal, bool Domesticate) : IPlayerCommand
+    public sealed record SetDomesticateCommand(int AnimalId, bool Domesticate) : IPlayerCommand
     {
         public bool Execute()
         {
-            Animal.Domesticate = Domesticate;
+            if (GameplayScene.Entities.TryGet(AnimalId, out AnimalCmp animal) == false)
+                return false;
+
+            animal.Domesticate = Domesticate;
             return true;
         }
     }
 
-    public sealed record SetGatherProductCommand(AnimalCmp Animal, bool Gather) : IPlayerCommand
+    public sealed record SetGatherProductCommand(int AnimalId, bool Gather) : IPlayerCommand
     {
         public bool Execute()
         {
-            Animal.GatherProduct = Gather;
+            if (GameplayScene.Entities.TryGet(AnimalId, out AnimalCmp animal) == false)
+                return false;
+
+            animal.GatherProduct = Gather;
             return true;
         }
     }
 
-    public sealed record RenameCreatureCommand(CreatureCmp Creature, string Name) : IPlayerCommand
+    public sealed record RenameCreatureCommand(int CreatureId, string Name) : IPlayerCommand
     {
         public bool Execute()
         {
-            Creature.Rename(Name);
+            if (GameplayScene.Entities.TryGet(CreatureId, out CreatureCmp creature) == false)
+                return false;
+
+            creature.Rename(Name);
             return true;
         }
     }
 
-    public sealed record WakeUpCreatureCommand(CreatureCmp Creature) : IPlayerCommand
+    public sealed record WakeUpCreatureCommand(int CreatureId) : IPlayerCommand
     {
         public bool Execute()
         {
-            Creature.WakeUp();
+            if (GameplayScene.Entities.TryGet(CreatureId, out CreatureCmp creature) == false)
+                return false;
+
+            creature.WakeUp();
             return true;
         }
     }
 
     // Makes the pet follow the owner, or frees it if it already does. Previous pairs of both are broken.
-    public sealed record TogglePetCommand(CreatureCmp Owner, CreatureCmp Pet) : IPlayerCommand
+    public sealed record TogglePetCommand(int OwnerId, int PetId) : IPlayerCommand
     {
         public bool Execute()
         {
-            if (Pet.Parent == null)
+            if (GameplayScene.Entities.TryGet(OwnerId, out CreatureCmp owner) == false
+                || GameplayScene.Entities.TryGet(PetId, out CreatureCmp pet) == false)
             {
-                Pet.Parent = Owner;
+                return false;
+            }
 
-                if (Owner.Child != null)
+            if (pet.Parent == null)
+            {
+                pet.Parent = owner;
+
+                if (owner.Child != null)
                 {
-                    Owner.Child.Parent = null;
+                    owner.Child.Parent = null;
                 }
 
-                Owner.Child = Pet;
+                owner.Child = pet;
             }
-            else if (Pet.Parent == Owner)
+            else if (pet.Parent == owner)
             {
-                Pet.Parent = null;
-                Owner.Child = null;
+                pet.Parent = null;
+                owner.Child = null;
             }
             else
             {
-                if(Pet.Parent != null)
+                if(pet.Parent != null)
                 {
-                    Pet.Parent.Child = null;
+                    pet.Parent.Child = null;
                 }
 
-                Pet.Parent = Owner;
+                pet.Parent = owner;
 
-                if(Owner.Child != null)
+                if(owner.Child != null)
                 {
-                    Owner.Child.Parent = null;
+                    owner.Child.Parent = null;
                 }
 
-                Owner.Child = Pet;
+                owner.Child = pet;
             }
 
             return true;
@@ -97,12 +121,15 @@
     }
 
     // Throws a tool or clothes on the creature's tile.
-    public sealed record DropEquipmentCommand(CreatureCmp Creature, Item Item) : IPlayerCommand
+    public sealed record DropEquipmentCommand(int CreatureId, Item Item) : IPlayerCommand
     {
         public bool Execute()
         {
-            CreatureEquipment creatureEquipment = Creature.CreatureEquipment;
-            Tile tile = Creature.Movement.CurrentTile;
+            if (GameplayScene.Entities.TryGet(CreatureId, out CreatureCmp creature) == false)
+                return false;
+
+            CreatureEquipment creatureEquipment = creature.CreatureEquipment;
+            Tile tile = creature.Movement.CurrentTile;
 
             if (Item.Tool != null)
             {
@@ -113,7 +140,7 @@
                     // Попытка снять инструмент, который используется на данный момент
                     if (toolItemContainer.Item.Tool.ToolType == Item.Tool.ToolType)
                     {
-                        Creature.CancelLabor();
+                        creature.CancelLabor();
                     }
                 }
 

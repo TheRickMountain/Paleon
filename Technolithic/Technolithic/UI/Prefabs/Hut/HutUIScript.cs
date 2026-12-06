@@ -108,7 +108,7 @@ namespace Technolithic
             if (creature != null)
             {
                 HutBuildingCmp hut = hutBuilding;
-                GameplayScene.Commands.Enqueue(new EvictFromHutCommand(hut, creature), () => UpdateView(hut));
+                GameplayScene.Commands.Enqueue(new EvictFromHutCommand(hut.Entity.Id, creature.Entity.Id), () => UpdateView(hut));
             }
         }
 
@@ -117,7 +117,7 @@ namespace Technolithic
             CreatureCmp creature = nodesCreatures[script.ParentNode.ParentNode];
             if (creature != null)
             {
-                GameplayScene.Commands.Enqueue(new WakeUpCreatureCommand(creature));
+                GameplayScene.Commands.Enqueue(new WakeUpCreatureCommand(creature.Entity.Id));
 
                 CreatureCmp selectedCreature = nodesCreatures[script.ParentNode.ParentNode];
 

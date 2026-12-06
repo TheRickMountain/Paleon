@@ -14,6 +14,9 @@ namespace Technolithic
         public bool IsRemoved { get; private set; } = false;
         public Vector2 Position;
 
+        // 0 until a registry gives the entity an id.
+        public int Id { get; set; }
+
         public ComponentList Components { get; private set; }
 
         public float X

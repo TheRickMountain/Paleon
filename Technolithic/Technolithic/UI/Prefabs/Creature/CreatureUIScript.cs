@@ -175,7 +175,7 @@ namespace Technolithic
         private void Hunt(bool value, ButtonScript script)
         {
             AnimalCmp animal = selectedCreature as AnimalCmp;
-            GameplayScene.Commands.Enqueue(new SetHuntCommand(animal, value));
+            GameplayScene.Commands.Enqueue(new SetHuntCommand(animal.Entity.Id, value));
 
             if (value)
             {
@@ -186,13 +186,13 @@ namespace Technolithic
         private void Slaughter(bool value, ButtonScript script)
         {
             AnimalCmp animal = selectedCreature as AnimalCmp;
-            GameplayScene.Commands.Enqueue(new SetSlaughterCommand(animal, value));
+            GameplayScene.Commands.Enqueue(new SetSlaughterCommand(animal.Entity.Id, value));
         }
 
         private void Domesticate(bool value, ButtonScript script)
         {
             AnimalCmp animal = selectedCreature as AnimalCmp;
-            GameplayScene.Commands.Enqueue(new SetDomesticateCommand(animal, value));
+            GameplayScene.Commands.Enqueue(new SetDomesticateCommand(animal.Entity.Id, value));
 
             if (value)
             {
@@ -203,7 +203,7 @@ namespace Technolithic
         private void GatherProduct(bool value, ButtonScript script)
         {
             AnimalCmp animal = selectedCreature as AnimalCmp;
-            GameplayScene.Commands.Enqueue(new SetGatherProductCommand(animal, value));
+            GameplayScene.Commands.Enqueue(new SetGatherProductCommand(animal.Entity.Id, value));
         }
 
         private void OnAssignPetButtonPressed(bool value, ButtonScript script)

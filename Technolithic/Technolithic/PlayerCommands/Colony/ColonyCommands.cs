@@ -4,13 +4,16 @@ namespace Technolithic
 {
     // Rations, the ration for new settlers and resource limits: settings of the whole colony.
 
-    public sealed record SetFoodAllowedCommand(IReadOnlyList<SettlerCmp> Settlers, Item Food, bool Allowed) : IPlayerCommand
+    public sealed record SetFoodAllowedCommand(IReadOnlyList<int> SettlerIds, Item Food, bool Allowed) : IPlayerCommand
     {
         public bool Execute()
         {
-            foreach (SettlerCmp settler in Settlers)
+            foreach (int settlerId in SettlerIds)
             {
-                settler.FoodRation.SetFilter(Food, Allowed);
+                if (GameplayScene.Entities.TryGet(settlerId, out SettlerCmp settler))
+                {
+                    settler.FoodRation.SetFilter(Food, Allowed);
+                }
             }
 
             return true;

@@ -22,5 +22,7 @@ namespace Technolithic
         public List<Point> IrrigationCanalsToCheck { get; set; }
         public Dictionary<int, int> ResourcesLimits { get; set; }
         public List<AchievementId> UnlockedAchievements { get; set; }
+        // 0 in saves before 1.8.0, which have no entity ids
+        public int NextEntityId { get; set; }
     }
 }

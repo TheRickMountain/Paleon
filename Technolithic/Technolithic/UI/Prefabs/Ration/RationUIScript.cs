@@ -78,7 +78,7 @@ namespace Technolithic
 
             if (buttonScript.LeftButtonDetected || buttonScript.RightButtonDetected)
             {
-                List<SettlerCmp> settlers = settlerNodePairs.Keys.ToList();
+                List<int> settlers = settlerNodePairs.Keys.Select(settler => settler.Entity.Id).ToList();
                 bool isAllowed = buttonScript.LeftButtonDetected;
 
                 GameplayScene.Commands.Enqueue(new SetFoodAllowedCommand(settlers, foodItem, isAllowed), () => UpdateFoodToggles(foodItem));
@@ -119,7 +119,7 @@ namespace Technolithic
                 .Select(x => x.Get<SettlerCmp>())
                 .Where(x => x.IsDead == false)
                 .OrderBy(x => x.Name)
-                .ThenBy(x => x.Id))
+                .ThenBy(x => x.Entity.Id))
             {
                 MNode element;
 
@@ -145,7 +145,7 @@ namespace Technolithic
             SettlerCmp settler = toggles[sender];
             Item item = sender.GetMetadata<Item>("item");
             bool toggleValue = sender.GetComponent<ToggleScript>().IsOn;
-            GameplayScene.Commands.Enqueue(new SetFoodAllowedCommand(new[] { settler }, item, toggleValue));
+            GameplayScene.Commands.Enqueue(new SetFoodAllowedCommand(new[] { settler.Entity.Id }, item, toggleValue));
         }
 
         private void SetRationForNewSettlers(bool value, MToggleUI sender)

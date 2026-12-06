@@ -46,7 +46,7 @@ namespace Technolithic
                 .Select(x => x.Get<SettlerCmp>())
                 .Where(x => x.IsDead == false)
                 .OrderBy(x => x.Name)
-                .ThenBy(x => x.Id))
+                .ThenBy(x => x.Entity.Id))
             {
                 MNode element;
 
@@ -116,7 +116,7 @@ namespace Technolithic
 
             HutBuildingCmp hut = currentHut;
 
-            GameplayScene.Commands.Enqueue(new AssignToHutCommand(hut, creature, slotIndex), () =>
+            GameplayScene.Commands.Enqueue(new AssignToHutCommand(hut.Entity.Id, creature.Entity.Id, slotIndex), () =>
             {
                 UpdateElements();
 

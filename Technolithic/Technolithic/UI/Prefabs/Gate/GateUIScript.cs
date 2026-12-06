@@ -78,7 +78,7 @@ namespace Technolithic
         {
             GateState state = gateStateNodePair[toggleUI.ParentNode];
 
-            GameplayScene.Commands.Enqueue(new SetGateStateCommand(gate, state), UpdateToggles);
+            GameplayScene.Commands.Enqueue(new SetGateStateCommand(gate.Entity.Id, state), UpdateToggles);
         }
 
         private void UpdateToggles()

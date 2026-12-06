@@ -60,6 +60,8 @@ namespace Technolithic
 
         public static PlayerCommandQueue Commands { get; private set; }
 
+        public static EntityIds Entities { get; private set; }
+
         public World World { get; private set; } 
 
         private Layer entityLayer;
@@ -137,6 +139,7 @@ namespace Technolithic
 
             GameplayCamera = new GameplayCamera(false);
 
+            Entities = new EntityIds();
             Commands = new PlayerCommandQueue();
             PlayerTools = new PlayerTools();
 
@@ -219,6 +222,7 @@ namespace Technolithic
                 saveManager.Load();
 
                 OldSaveConverter.Convert(saveManager);
+                Entities.ContinueFrom(saveManager.Data.NextEntityId);
 
                 WorldManager = new WorldManager(saveManager.Data.WorldManagerSaveData);
 
@@ -262,7 +266,7 @@ namespace Technolithic
                     waterChunk.Initialize(waterChunkSaveData.CurrentFishCount);
                 }
 
-                Dictionary<HutBuildingCmp, List<Guid>> hutAssignedCreaturesPairs = new Dictionary<HutBuildingCmp, List<Guid>>();
+                Dictionary<HutBuildingCmp, List<int>> hutAssignedCreaturesPairs = new Dictionary<HutBuildingCmp, List<int>>();
 
                 foreach (var buildingSaveData in saveManager.Data.BuildingSaveDatas)
                 {
@@ -292,6 +296,8 @@ namespace Technolithic
                     {
                         continue;
                     }
+
+                    RestoreEntityId(buildingEntity, buildingSaveData.EntityId);
 
                     ConstructionSiteCmp constructionSite = buildingEntity.GetConstructionSite();
                     if (constructionSite != null)
@@ -471,7 +477,7 @@ namespace Technolithic
                         case BuildingType.Hut:
                             {
                                 HutBuildingCmp hut = buildingCmp as HutBuildingCmp;
-                                hutAssignedCreaturesPairs.Add(hut, buildingSaveData.HutAssignedCreatures);
+                                hutAssignedCreaturesPairs.Add(hut, buildingSaveData.HutAssignedCreatureIds ?? new List<int>());
                             }
                             break;
                     }
@@ -481,9 +487,10 @@ namespace Technolithic
                     buildingCmp.Destruct = buildingSaveData.Destruct;
                 }
 
-                Dictionary<Guid, CreatureCmp> creaturesById = new Dictionary<Guid, CreatureCmp>();
+                // By the ids in the save, which link pets to owners and settlers to huts
+                Dictionary<int, CreatureCmp> creaturesById = new Dictionary<int, CreatureCmp>();
 
-                Dictionary<Guid, Guid> parentChildBinding = new Dictionary<Guid, Guid>();
+                Dictionary<int, int> parentChildBinding = new Dictionary<int, int>();
 
                 foreach (var creatureSaveData in saveManager.Data.CreatureSaveDatas)
                 {
@@ -496,17 +503,13 @@ namespace Technolithic
 
                                 Settler settlerEntity = SpawnSettler(creatureSaveData.X, creatureSaveData.Y, settlerInfo);
                                 SettlerCmp settlerCmp = settlerEntity.Get<SettlerCmp>();
-                                settlerCmp.Id = creatureSaveData.Id;
-                                if(settlerCmp.Id == Guid.Empty)
-                                {
-                                    settlerCmp.Id = Guid.NewGuid();
-                                }
+                                RestoreEntityId(settlerEntity, creatureSaveData.EntityId);
 
-                                creaturesById.Add(settlerCmp.Id, settlerCmp);
+                                creaturesById[creatureSaveData.EntityId] = settlerCmp;
 
-                                if(creatureSaveData.ChildId != Guid.Empty)
+                                if(creatureSaveData.ChildEntityId != 0)
                                 {
-                                    parentChildBinding.Add(settlerCmp.Id, creatureSaveData.ChildId);
+                                    parentChildBinding[creatureSaveData.EntityId] = creatureSaveData.ChildEntityId;
                                 }
 
                                 foreach (var foodItem in Engine.Instance.SettlerRation)
@@ -605,17 +608,13 @@ namespace Technolithic
                                 {
                                     animalCmp.Rename(creatureSaveData.Name);
                                 }
-                                animalCmp.Id = creatureSaveData.Id;
-                                if (animalCmp.Id == Guid.Empty)
-                                {
-                                    animalCmp.Id = Guid.NewGuid();
-                                }
+                                RestoreEntityId(animalCmp.Entity, creatureSaveData.EntityId);
 
-                                creaturesById.Add(animalCmp.Id, animalCmp);
+                                creaturesById[creatureSaveData.EntityId] = animalCmp;
 
-                                if (creatureSaveData.ChildId != Guid.Empty)
+                                if (creatureSaveData.ChildEntityId != 0)
                                 {
-                                    parentChildBinding.Add(animalCmp.Id, creatureSaveData.ChildId);
+                                    parentChildBinding[creatureSaveData.EntityId] = creatureSaveData.ChildEntityId;
                                 }
 
                                 animalCmp.CreatureStats.Hunger.CurrentValue = creatureSaveData.Hunger;
@@ -716,11 +715,11 @@ namespace Technolithic
 
                 foreach(var kvp in parentChildBinding)
                 {
-                    Guid parentId = kvp.Key;
-                    Guid childId = kvp.Value;
-
-                    CreatureCmp parentCreature = creaturesById[parentId];
-                    CreatureCmp childCreature = creaturesById[childId];
+                    if (creaturesById.TryGetValue(kvp.Key, out CreatureCmp parentCreature) == false
+                        || creaturesById.TryGetValue(kvp.Value, out CreatureCmp childCreature) == false)
+                    {
+                        continue;
+                    }
 
                     childCreature.Parent = parentCreature;
                     parentCreature.Child = childCreature;
@@ -730,15 +729,13 @@ namespace Technolithic
                 foreach (var kvp in hutAssignedCreaturesPairs)
                 {
                     HutBuildingCmp hut = kvp.Key;
-                    List<Guid> assignedCreaturesIds = kvp.Value;
+                    List<int> assignedCreaturesIds = kvp.Value;
                     
                     int slotIndex = 0;
                     foreach (var creatureId in assignedCreaturesIds)
                     {
-                        if (creatureId != Guid.Empty)
+                        if (creatureId != 0 && creaturesById.TryGetValue(creatureId, out CreatureCmp creature))
                         {
-                            CreatureCmp creature = creaturesById[creatureId];
-
                             hut.AssignCreature(creature, slotIndex);
                         }
 
@@ -1279,6 +1276,7 @@ namespace Technolithic
 
         public void AddEntity(Entity entity)
         {
+            Entities.Register(entity);
             entityLayer.Add(entity);
         }
 
@@ -1294,7 +1292,17 @@ namespace Technolithic
         public void AddEntity(Entity entity, Tile tile)
         {
             tile.Entity = entity;
+            Entities.Register(entity);
             entityLayer.Add(entity);
+        }
+
+        // A save made by a broken game could repeat an id: the entity keeps a new one, links to the old one are lost.
+        private static void RestoreEntityId(Entity entity, int savedId)
+        {
+            if (savedId != 0 && Entities.Restore(entity, savedId) == false)
+            {
+                Program.WriteWarningLog($"Entity id {savedId} from the save is already taken, {entity.Id} is used instead");
+            }
         }
 
         private void UpdateMouseWorldPosition()
@@ -1331,6 +1339,7 @@ namespace Technolithic
             settler.Position.X = x * Engine.TILE_SIZE;
             settler.Position.Y = y * Engine.TILE_SIZE;
             WorldManager.AddCreature(settler.Get<SettlerCmp>());
+            Entities.Register(settler);
             CreatureLayer.Add(settler);
 
             if (foodRationFilters != null)
@@ -1351,6 +1360,7 @@ namespace Technolithic
             Entity animal = animalTemplate.CreateEntity(tileX, tileY, daysUntilAging);
 
             WorldManager.AddCreature(animal.Get<AnimalCmp>());
+            Entities.Register(animal);
             CreatureLayer.Add(animal);
 
             return animal.Get<AnimalCmp>();
@@ -1422,6 +1432,7 @@ namespace Technolithic
             saveManager.Data.ProgressTreeSaveData = ProgressTree.GetSaveData();
             saveManager.Data.WorldSize = WorldSize;
             saveManager.Data.NomadsManagerSaveData = NomadsManager.GetSaveData();
+            saveManager.Data.NextEntityId = Entities.NextId;
 
             saveManager.Data.IrrigationCanalsToCheck = new List<Point>();
             foreach (var tile in irrigationCanalsToCheck)

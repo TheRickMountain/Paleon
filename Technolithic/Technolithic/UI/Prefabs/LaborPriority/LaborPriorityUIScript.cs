@@ -131,7 +131,7 @@ namespace Technolithic
                 .Select(x => x.Get<CreatureCmp>())
                 .Where(x => x.IsDead == false && x.IsDomesticated && x.AgeState == AgeState.Adult && x.CreatureType == creatureType)
                 .OrderBy(x => x.Name)
-                .ThenBy(x => x.Id))
+                .ThenBy(x => x.Entity.Id))
             {
                 MNode element;
 
@@ -205,7 +205,7 @@ namespace Technolithic
 
             ((MImageUI)buttonScript.ParentNode.GetChildByName("Icon")).Image.Texture = prioritiyIconPair[priorityValue];
 
-            GameplayScene.Commands.Enqueue(new SetLaborPriorityCommand(creature, laborType, priorityValue));
+            GameplayScene.Commands.Enqueue(new SetLaborPriorityCommand(creature.Entity.Id, laborType, priorityValue));
         }
 
         private MNode CreateNode(CreatureCmp creature)
@@ -304,7 +304,7 @@ namespace Technolithic
                 }
             }
 
-            GameplayScene.Commands.Enqueue(new SetLaborPrioritiesCommand(creature, pasted));
+            GameplayScene.Commands.Enqueue(new SetLaborPrioritiesCommand(creature.Entity.Id, pasted));
         }
 
         private void OnCreatureButtonPressed(bool value, ButtonScript buttonScript)

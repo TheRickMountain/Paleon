@@ -363,6 +363,11 @@ namespace Technolithic
             }
         }
 
+        private List<int> GetSelectedSettlerIds()
+        {
+            return GetSelectedSettlers().Select(settler => settler.Entity.Id).ToList();
+        }
+
         private void ShowPickSprite(Tile tile, Color color)
         {
             pickSprite.RenderPosition = tile.GetAsVector() * Engine.TILE_SIZE;
@@ -374,7 +379,7 @@ namespace Technolithic
 
         public void DisbandSelectedSettlers()
         {
-            GameplayScene.Commands.Enqueue(new DisbandSettlersCommand(GetSelectedSettlers().ToList()));
+            GameplayScene.Commands.Enqueue(new DisbandSettlersCommand(GetSelectedSettlerIds()));
         }
 
         public void MoveSelectedSettlersToTile(Tile targetTile)
@@ -387,7 +392,7 @@ namespace Technolithic
 
             ShowPickSprite(targetTile, Color.GreenYellow);
 
-            GameplayScene.Commands.Enqueue(new MoveSettlersCommand(GetSelectedSettlers().ToList(), new Point(targetTile.X, targetTile.Y)));
+            GameplayScene.Commands.Enqueue(new MoveSettlersCommand(GetSelectedSettlerIds(), new Point(targetTile.X, targetTile.Y)));
         }
 
         public void AttackCreatureWithSelectedSettlers(CreatureCmp targetCreature)
@@ -400,7 +405,7 @@ namespace Technolithic
 
             ShowPickSprite(targetCreature.Movement.CurrentTile, Color.OrangeRed);
 
-            GameplayScene.Commands.Enqueue(new AttackCreatureCommand(GetSelectedSettlers().ToList(), targetCreature));
+            GameplayScene.Commands.Enqueue(new AttackCreatureCommand(GetSelectedSettlerIds(), targetCreature.Entity.Id));
         }
 
         private void DoLaborAction(MyAction action)

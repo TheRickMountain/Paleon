@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Technolithic
 {
     // Each settler goes to the nearest free tile around the target that it can reach.
-    public sealed record MoveSettlersCommand(IReadOnlyList<SettlerCmp> Settlers, Point Target) : IPlayerCommand
+    public sealed record MoveSettlersCommand(IReadOnlyList<int> SettlerIds, Point Target) : IPlayerCommand
     {
         public bool Execute()
         {
@@ -13,8 +13,11 @@ namespace Technolithic
             if (targetTile == null || targetTile.IsWalkable == false)
                 return false;
 
-            foreach (var settler in Settlers)
+            foreach (int settlerId in SettlerIds)
             {
+                if (GameplayScene.Entities.TryGet(settlerId, out SettlerCmp settler) == false)
+                    continue;
+
                 foreach (var checkTile in GetUnoccupiedTilesNearOf(targetTile))
                 {
                     // Тайл находится вне досягаемости поселенца

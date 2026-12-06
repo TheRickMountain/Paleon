@@ -85,7 +85,7 @@ namespace Technolithic
             lastSelectedPriority = priority;
             prioritiesNodesPair[lastSelectedPriority].GetComponent<ButtonScript>().SetDefaultColor(Color.Orange, Color.Orange, Color.Orange);
 
-            GameplayScene.Commands.Enqueue(new SetStoragePriorityCommand(selectedStorage, priority));
+            GameplayScene.Commands.Enqueue(new SetStoragePriorityCommand(selectedStorage.Entity.Id, priority));
         }
     }
 }

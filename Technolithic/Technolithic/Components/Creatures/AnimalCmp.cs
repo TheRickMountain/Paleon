@@ -908,17 +908,6 @@ namespace Technolithic
         public override CreatureSaveData GetSaveData()
         {
             CreatureSaveData creatureSaveData = base.GetSaveData();
-            creatureSaveData.Id = Id;
-
-            if(Parent != null)
-            {
-                creatureSaveData.ParentId = Parent.Id;
-            }
-
-            if(Child != null)
-            {
-                creatureSaveData.ChildId = Child.Id;
-            }
 
             creatureSaveData.X = Movement.CurrentTile.X;
             creatureSaveData.Y = Movement.CurrentTile.Y;

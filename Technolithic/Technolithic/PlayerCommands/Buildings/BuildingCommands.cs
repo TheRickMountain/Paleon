@@ -4,101 +4,134 @@ namespace Technolithic
 {
     // Buttons and toggles of the building panel and the panels opened from it.
 
-    public sealed record SetObtainMarkCommand(DepositCmp Deposit, bool Marked) : IPlayerCommand
+    public sealed record SetObtainMarkCommand(int DepositId, bool Marked) : IPlayerCommand
     {
         public bool Execute()
         {
-            Deposit.IsMarkedToObtain = Marked;
+            if (GameplayScene.Entities.TryGet(DepositId, out DepositCmp deposit) == false)
+                return false;
+
+            deposit.IsMarkedToObtain = Marked;
             return true;
         }
     }
 
-    public sealed record SetBeeHiveGatherCommand(BeeHiveBuildingCmp BeeHive, bool Gather) : IPlayerCommand
+    public sealed record SetBeeHiveGatherCommand(int BeeHiveId, bool Gather) : IPlayerCommand
     {
         public bool Execute()
         {
-            BeeHive.GatherResources = Gather;
+            if (GameplayScene.Entities.TryGet(BeeHiveId, out BeeHiveBuildingCmp beeHive) == false)
+                return false;
+
+            beeHive.GatherResources = Gather;
             return true;
         }
     }
 
-    public sealed record SetCleanManureCommand(AnimalPenBuildingCmp Pen, bool Clean) : IPlayerCommand
+    public sealed record SetCleanManureCommand(int PenId, bool Clean) : IPlayerCommand
     {
         public bool Execute()
         {
-            Pen.IsFlaggedToCleanManure = Clean;
+            if (GameplayScene.Entities.TryGet(PenId, out AnimalPenBuildingCmp pen) == false)
+                return false;
+
+            pen.IsFlaggedToCleanManure = Clean;
             return true;
         }
     }
 
-    public sealed record SetAnimalPenFilterCommand(AnimalPenBuildingCmp Pen, AnimalTemplate Animal, bool Allowed) : IPlayerCommand
+    public sealed record SetAnimalPenFilterCommand(int PenId, AnimalTemplate Animal, bool Allowed) : IPlayerCommand
     {
         public bool Execute()
         {
-            Pen.SetAnimalFilter(Animal, Allowed);
+            if (GameplayScene.Entities.TryGet(PenId, out AnimalPenBuildingCmp pen) == false)
+                return false;
+
+            pen.SetAnimalFilter(Animal, Allowed);
             return true;
         }
     }
 
-    public sealed record SetAutoMineCommand(MineBuildingCmp Mine, bool AutoMine) : IPlayerCommand
+    public sealed record SetAutoMineCommand(int MineId, bool AutoMine) : IPlayerCommand
     {
         public bool Execute()
         {
-            Mine.AutoMineSpawnedDeposits = AutoMine;
+            if (GameplayScene.Entities.TryGet(MineId, out MineBuildingCmp mine) == false)
+                return false;
+
+            mine.AutoMineSpawnedDeposits = AutoMine;
             return true;
         }
     }
 
-    public sealed record ReturnHomeCommand(TimeMachine TimeMachine) : IPlayerCommand
+    public sealed record ReturnHomeCommand(int TimeMachineId) : IPlayerCommand
     {
         public bool Execute()
         {
-            TimeMachine.ReturnHome = true;
+            if (GameplayScene.Entities.TryGet(TimeMachineId, out TimeMachine timeMachine) == false)
+                return false;
+
+            timeMachine.ReturnHome = true;
             return true;
         }
     }
 
-    public sealed record SetDestructCommand(BuildingCmp Building, bool Destruct) : IPlayerCommand
+    public sealed record SetDestructCommand(int BuildingId, bool Destruct) : IPlayerCommand
     {
         public bool Execute()
         {
-            Building.Destruct = Destruct;
+            if (GameplayScene.Entities.TryGet(BuildingId, out BuildingCmp building) == false)
+                return false;
+
+            building.Destruct = Destruct;
             return true;
         }
     }
 
-    public sealed record CancelConstructionSiteCommand(ConstructionSiteCmp Site) : IPlayerCommand
+    public sealed record CancelConstructionSiteCommand(int SiteId) : IPlayerCommand
     {
         public bool Execute()
         {
-            Site.Cancel();
+            if (GameplayScene.Entities.TryGet(SiteId, out ConstructionSiteCmp site) == false)
+                return false;
+
+            site.Cancel();
             return true;
         }
     }
 
-    public sealed record SetFuelFilterCommand(BuildingCmp Building, Item Fuel, bool Allowed) : IPlayerCommand
+    public sealed record SetFuelFilterCommand(int BuildingId, Item Fuel, bool Allowed) : IPlayerCommand
     {
         public bool Execute()
         {
-            Building.SetFuelFilter(Fuel, Allowed);
+            if (GameplayScene.Entities.TryGet(BuildingId, out BuildingCmp building) == false)
+                return false;
+
+            building.SetFuelFilter(Fuel, Allowed);
             return true;
         }
     }
 
-    public sealed record SetStoragePriorityCommand(StorageBuildingCmp Storage, int Priority) : IPlayerCommand
+    public sealed record SetStoragePriorityCommand(int StorageId, int Priority) : IPlayerCommand
     {
         public bool Execute()
         {
-            Storage.SetPriority(Priority);
+            if (GameplayScene.Entities.TryGet(StorageId, out StorageBuildingCmp storage) == false)
+                return false;
+
+            storage.SetPriority(Priority);
             return true;
         }
     }
 
-    public sealed record SetGateStateCommand(GateCmp Gate, GateState State) : IPlayerCommand
+    public sealed record SetGateStateCommand(int GateId, GateState State) : IPlayerCommand
     {
         public bool Execute()
         {
-            Gate.SetState(State);
+            if (GameplayScene.Entities.TryGet(GateId, out GateCmp gate) == false)
+                return false;
+
+            gate.SetState(State);
             return true;
         }
     }

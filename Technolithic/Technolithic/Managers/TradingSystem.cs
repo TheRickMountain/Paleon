@@ -158,7 +158,7 @@ namespace Technolithic
         // The deal in the baskets as a command; the baskets are emptied, the trader keeps what wasn't bought.
         public TradeCommand TakeTrade()
         {
-            TradeCommand trade = new TradeCommand(activeTradingPost,
+            TradeCommand trade = new TradeCommand(activeTradingPost.Entity.Id,
                 new Dictionary<ITradable, int>(ToBuyItems), new Dictionary<ITradable, int>(ToSellItems));
 
             ToSellItems.Clear();

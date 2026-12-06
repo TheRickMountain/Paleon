@@ -100,7 +100,7 @@ namespace Technolithic
         private void SetToggle(bool value, MToggleUI toggleUI)
         {
             AnimalTemplate animalTemplate = GetAnimalTemplateByNode(toggleUI.ParentNode);
-            GameplayScene.Commands.Enqueue(new SetAnimalPenFilterCommand(selectedAnimalPen, animalTemplate, value));
+            GameplayScene.Commands.Enqueue(new SetAnimalPenFilterCommand(selectedAnimalPen.Entity.Id, animalTemplate, value));
         }
 
         public AnimalTemplate GetAnimalTemplateByNode(MNode node)

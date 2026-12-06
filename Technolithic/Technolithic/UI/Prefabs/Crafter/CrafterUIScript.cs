@@ -210,7 +210,7 @@ namespace Technolithic
             if (selectedCraftingRecipe != null)
             {
                 GameplayScene.Commands.Enqueue(
-                    new AddCraftingRecipeCommand(selectedCrafter, selectedCraftingRecipe, GetCountFromModifiers()),
+                    new AddCraftingRecipeCommand(selectedCrafter.Entity.Id, selectedCraftingRecipe, GetCountFromModifiers()),
                     RefreshCountOf(selectedCrafter, selectedCraftingRecipe));
             }
         }
@@ -220,7 +220,7 @@ namespace Technolithic
             if (selectedCraftingRecipe != null)
             {
                 GameplayScene.Commands.Enqueue(
-                    new SubCraftingRecipeCommand(selectedCrafter, selectedCraftingRecipe, GetCountFromModifiers()),
+                    new SubCraftingRecipeCommand(selectedCrafter.Entity.Id, selectedCraftingRecipe, GetCountFromModifiers()),
                     RefreshCountOf(selectedCrafter, selectedCraftingRecipe));
             }
         }
@@ -230,7 +230,7 @@ namespace Technolithic
             if (selectedCraftingRecipe != null)
             {
                 GameplayScene.Commands.Enqueue(
-                    new RepeatCraftingRecipeCommand(selectedCrafter, selectedCraftingRecipe),
+                    new RepeatCraftingRecipeCommand(selectedCrafter.Entity.Id, selectedCraftingRecipe),
                     RefreshCountOf(selectedCrafter, selectedCraftingRecipe));
             }
         }

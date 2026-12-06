@@ -229,13 +229,13 @@ namespace Technolithic
         public void OnMineButtonPressedCallback(bool value, ButtonScript buttonScript)
         {
             DepositCmp depositCmp = selectedBuilding as DepositCmp;
-            GameplayScene.Commands.Enqueue(new SetObtainMarkCommand(depositCmp, !depositCmp.IsMarkedToObtain));
+            GameplayScene.Commands.Enqueue(new SetObtainMarkCommand(depositCmp.Entity.Id, !depositCmp.IsMarkedToObtain));
         }
 
         public void OnCleanUpManureButtonPressedCallback(bool value, ButtonScript buttonScript)
         {
             AnimalPenBuildingCmp animalPen = selectedBuilding as AnimalPenBuildingCmp;
-            GameplayScene.Commands.Enqueue(new SetCleanManureCommand(animalPen, !animalPen.IsFlaggedToCleanManure));
+            GameplayScene.Commands.Enqueue(new SetCleanManureCommand(animalPen.Entity.Id, !animalPen.IsFlaggedToCleanManure));
         }
 
         private void OnTradeButtonPressed(bool value, ButtonScript script)
@@ -246,7 +246,7 @@ namespace Technolithic
         public void OnAutoMineSpawnedDepositsButtonPressedCallback(bool value, ButtonScript buttonScript)
         {
             MineBuildingCmp mineBuilding = selectedBuilding as MineBuildingCmp;
-            GameplayScene.Commands.Enqueue(new SetAutoMineCommand(mineBuilding, !mineBuilding.AutoMineSpawnedDeposits));
+            GameplayScene.Commands.Enqueue(new SetAutoMineCommand(mineBuilding.Entity.Id, !mineBuilding.AutoMineSpawnedDeposits));
         }
 
         public void OnPriorityButtonPressedCallback(bool value, ButtonScript buttonScript)
@@ -258,7 +258,7 @@ namespace Technolithic
         public void OnReturnHomeButtonPressedCallback(bool value, ButtonScript buttonScript)
         {
             TimeMachine timeMachine = selectedBuilding as TimeMachine;
-            GameplayScene.Commands.Enqueue(new ReturnHomeCommand(timeMachine));
+            GameplayScene.Commands.Enqueue(new ReturnHomeCommand(timeMachine.Entity.Id));
         }
 
         public void OnGatherButtonPressedCallback(bool value, ButtonScript buttonScript)
@@ -266,25 +266,25 @@ namespace Technolithic
             if (selectedBuilding is DepositCmp)
             {
                 DepositCmp depositCmp = selectedBuilding as DepositCmp;
-                GameplayScene.Commands.Enqueue(new SetObtainMarkCommand(depositCmp, !depositCmp.IsMarkedToObtain));
+                GameplayScene.Commands.Enqueue(new SetObtainMarkCommand(depositCmp.Entity.Id, !depositCmp.IsMarkedToObtain));
             }
             else if(selectedBuilding is BeeHiveBuildingCmp)
             {
                 BeeHiveBuildingCmp beeHive = selectedBuilding as BeeHiveBuildingCmp;
-                GameplayScene.Commands.Enqueue(new SetBeeHiveGatherCommand(beeHive, !beeHive.GatherResources));
+                GameplayScene.Commands.Enqueue(new SetBeeHiveGatherCommand(beeHive.Entity.Id, !beeHive.GatherResources));
             }
         }
 
         public void FertilizeBuilding(bool value, ButtonScript sender)
         {
             FarmPlot wildFarmPlot = selectedBuilding as FarmPlot;
-            GameplayScene.Commands.Enqueue(new SetFertilizeCommand(wildFarmPlot, !wildFarmPlot.Fertilize), UpdateButtons);
+            GameplayScene.Commands.Enqueue(new SetFertilizeCommand(wildFarmPlot.Entity.Id, !wildFarmPlot.Fertilize), UpdateButtons);
         }
 
         public void IrrigateBuilding(bool value, ButtonScript sender)
         {
             FarmPlot wildFarmPlot = selectedBuilding as FarmPlot;
-            GameplayScene.Commands.Enqueue(new SetIrrigateCommand(wildFarmPlot, !wildFarmPlot.Irrigate), UpdateButtons);
+            GameplayScene.Commands.Enqueue(new SetIrrigateCommand(wildFarmPlot.Entity.Id, !wildFarmPlot.Irrigate), UpdateButtons);
         }
 
         public void CloneBuilding(bool value, ButtonScript sender)
@@ -295,24 +295,24 @@ namespace Technolithic
         public void ChopBuilding(bool value, ButtonScript sender)
         {
             FarmPlot wildFarmPlot = selectedBuilding as FarmPlot;
-            GameplayScene.Commands.Enqueue(new SetChopCommand(wildFarmPlot, !wildFarmPlot.Chop), UpdateButtons);
+            GameplayScene.Commands.Enqueue(new SetChopCommand(wildFarmPlot.Entity.Id, !wildFarmPlot.Chop), UpdateButtons);
         }
 
         public void HarvestBuilding(bool value, ButtonScript sender)
         {
             FarmPlot wildFarmPlot = selectedBuilding as FarmPlot;
-            GameplayScene.Commands.Enqueue(new SetHarvestCommand(wildFarmPlot, !wildFarmPlot.Harvest), UpdateButtons);
+            GameplayScene.Commands.Enqueue(new SetHarvestCommand(wildFarmPlot.Entity.Id, !wildFarmPlot.Harvest), UpdateButtons);
         }
 
         public void CancelBuilding(bool value, ButtonScript sender)
         {
-            GameplayScene.Commands.Enqueue(new CancelConstructionSiteCommand(selectedConstructionSite));
+            GameplayScene.Commands.Enqueue(new CancelConstructionSiteCommand(selectedConstructionSite.Entity.Id));
             CloseUI();
         }
 
         public void DestructBuilding(bool value, ButtonScript sender)
         {
-            GameplayScene.Commands.Enqueue(new SetDestructCommand(selectedBuilding, !selectedBuilding.Destruct), UpdateButtons);
+            GameplayScene.Commands.Enqueue(new SetDestructCommand(selectedBuilding.Entity.Id, !selectedBuilding.Destruct), UpdateButtons);
         }
 
         private void UpdateStatsListView(string information)
@@ -595,7 +595,7 @@ namespace Technolithic
         private void OnFuelNodeTogglePressedCallback(bool value, MToggleUI toggle)
         {
             Item fuel = nodesFuels[toggle.ParentNode];
-            GameplayScene.Commands.Enqueue(new SetFuelFilterCommand(selectedBuilding, fuel, value));
+            GameplayScene.Commands.Enqueue(new SetFuelFilterCommand(selectedBuilding.Entity.Id, fuel, value));
         }
 
 

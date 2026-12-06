@@ -10,6 +10,7 @@ namespace Technolithic
 {
     public class BuildingSaveData
     {
+        public int EntityId { get; set; }
         public string BuildingTemplateName { get; set; }
         public Point[,] Tiles { get; set; }
         public bool IsBuilt { get; set; }
@@ -74,7 +75,9 @@ namespace Technolithic
         public Dictionary<int, int> TradingPostItems { get; set; }
         public Dictionary<string, int> TradingPostAnimals { get; set; }
 
-        // Hut
+        // Hut: entity ids of the creatures in the slots, 0 for a free slot
+        public List<int> HutAssignedCreatureIds { get; set; }
+        [Obsolete("Saves before 1.8.0 only, read by EntityIdMigration")]
         public List<Guid> HutAssignedCreatures { get; set; }
     }
 }

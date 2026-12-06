@@ -107,7 +107,7 @@ namespace Technolithic
         {
             Item item = buttonScript.ParentNode.GetMetadata<Item>("equipment");
 
-            GameplayScene.Commands.Enqueue(new DropEquipmentCommand(creature, item), UpdateView);
+            GameplayScene.Commands.Enqueue(new DropEquipmentCommand(creature.Entity.Id, item), UpdateView);
         }
     }
 }

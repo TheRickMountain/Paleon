@@ -83,7 +83,7 @@ namespace Technolithic
 
             GameplayScene.UIRootNodeScript.CloseAll();
 
-            GameplayScene.Commands.Enqueue(new RenameCreatureCommand(creature, name),
+            GameplayScene.Commands.Enqueue(new RenameCreatureCommand(creature.Entity.Id, name),
                 () => GameplayScene.UIRootNodeScript.OpenCreatureUI(creature));
         }
 

@@ -26,7 +26,14 @@
 
         public static BuildingSaveData GetBuildingSaveData(this Entity entity)
         {
-            return entity?.Get<BuildingCmp>()?.GetSaveData() ?? entity.GetConstructionSite()?.GetSaveData();
+            BuildingSaveData saveData = entity?.Get<BuildingCmp>()?.GetSaveData() ?? entity.GetConstructionSite()?.GetSaveData();
+
+            if (saveData != null)
+            {
+                saveData.EntityId = entity.Id;
+            }
+
+            return saveData;
         }
     }
 }

@@ -114,12 +114,15 @@ namespace Technolithic
         {
             CreatureCmp creature = ((CreatureButton)buttonScript.ParentNode).Creature;
 
-            currentHut.AssignCreature(creature, slotIndex);
+            HutBuildingCmp hut = currentHut;
 
-            UpdateElements();
+            GameplayScene.Commands.Enqueue(new AssignToHutCommand(hut, creature, slotIndex), () =>
+            {
+                UpdateElements();
 
-            GameplayScene.UIRootNodeScript.ParentNode.GetChildByName("Hut")
-                .GetComponent<HutUIScript>().UpdateView(currentHut);
+                GameplayScene.UIRootNodeScript.ParentNode.GetChildByName("Hut")
+                    .GetComponent<HutUIScript>().UpdateView(hut);
+            });
         }
 
     }

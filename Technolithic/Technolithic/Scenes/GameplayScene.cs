@@ -952,6 +952,8 @@ namespace Technolithic
                 UpdateSimulation();
                 MInput.AllowReads();
 
+                Commands.RunFeedback();
+
                 if(IsAutosaveTriggered)
                 {
                     IsAutosaveTriggered = false;

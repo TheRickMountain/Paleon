@@ -78,11 +78,13 @@ namespace Technolithic
 
         private void OnAcceptButtonPressed(bool value, ButtonScript buttonScript)
         {
-            selectedCreature.Rename(textInput.GetComponent<MTextInputScript>().CurrentText);
+            CreatureCmp creature = selectedCreature;
+            string name = textInput.GetComponent<MTextInputScript>().CurrentText;
 
             GameplayScene.UIRootNodeScript.CloseAll();
 
-            GameplayScene.UIRootNodeScript.OpenCreatureUI(selectedCreature);
+            GameplayScene.Commands.Enqueue(new RenameCreatureCommand(creature, name),
+                () => GameplayScene.UIRootNodeScript.OpenCreatureUI(creature));
         }
 
         private void OnCancelButtonPressed(bool value, ButtonScript buttonScript)

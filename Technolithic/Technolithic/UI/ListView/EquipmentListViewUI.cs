@@ -107,36 +107,7 @@ namespace Technolithic
         {
             Item item = buttonScript.ParentNode.GetMetadata<Item>("equipment");
 
-            Tile tile = creature.Movement.CurrentTile;
-
-            if (item.Tool != null)
-            {
-                ItemContainer toolItemContainer = creature.CreatureEquipment.ToolItemContainer;
-
-                if (toolItemContainer != null)
-                {
-                    // Попытка снять инструмент, который используется на данный момент
-                    if (toolItemContainer.Item.Tool.ToolType == item.Tool.ToolType)
-                    {
-                        creature.CancelLabor();
-                    }
-                }
-
-                creatureEquipment.ThrowTool(item.Tool.ToolType, tile);
-            }
-            else if (item.Outfit != null)
-            {
-                if (item.Outfit.IsTop)
-                {
-                    creatureEquipment.ThrowTopClothing(tile);
-                }
-                else
-                {
-                    creatureEquipment.ThrowClothing(tile);
-                }
-            }
-
-            UpdateView();
+            GameplayScene.Commands.Enqueue(new DropEquipmentCommand(creature, item), UpdateView);
         }
     }
 }

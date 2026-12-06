@@ -17,6 +17,7 @@ namespace Technolithic
         public static int MusicVolume { get; set; } = 50;
         public static bool PlayMainTheme { get; set; } = true;
         public static bool EdgeScrollingCamera { get; set; } = true;
+        public static bool ShowCreatureNames { get; set; } = true;
 
         public static void Load()
         {
@@ -54,6 +55,11 @@ namespace Technolithic
             {
                 EdgeScrollingCamera = settingsJson["edge_scrolling_camera"].Value<bool>();
             }
+
+            if (settingsJson["show_creature_names"].IsNullOrEmpty() == false)
+            {
+                ShowCreatureNames = settingsJson["show_creature_names"].Value<bool>();
+            }
         }
 
         public static void Save()
@@ -69,7 +75,8 @@ namespace Technolithic
                 new JProperty("sound_volume", SoundVolume),
                 new JProperty("music_volume", MusicVolume),
                 new JProperty("play_main_theme", PlayMainTheme),
-                new JProperty("edge_scrolling_camera", EdgeScrollingCamera)
+                new JProperty("edge_scrolling_camera", EdgeScrollingCamera),
+                new JProperty("show_creature_names", ShowCreatureNames)
             };
 
             string serializedSaveData = JsonConvert.SerializeObject(settingsJson, Formatting.None,

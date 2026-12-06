@@ -144,6 +144,9 @@
     <None Update="Content\wind.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="Content\creature_names.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Content\world_generation.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

@@ -205,7 +205,7 @@ namespace Technolithic
 
             ((MImageUI)buttonScript.ParentNode.GetChildByName("Icon")).Image.Texture = prioritiyIconPair[priorityValue];
 
-            creature.SetLaborPriority(laborType, priorityValue);
+            GameplayScene.Commands.Enqueue(new SetLaborPriorityCommand(creature, laborType, priorityValue));
         }
 
         private MNode CreateNode(CreatureCmp creature)
@@ -284,6 +284,8 @@ namespace Technolithic
         private void OnPasteSettlerLaborPrioritiesButtonPressed(bool value, ButtonScript buttonScript)
         {
             CreatureCmp creature = buttonScript.ParentNode.GetMetadata<CreatureCmp>("creature");
+            Dictionary<LaborType, int> pasted = new Dictionary<LaborType, int>();
+
             foreach(var kvp in copiedLaborsPriorities)
             {
                 LaborType labor = kvp.Key;
@@ -292,18 +294,17 @@ namespace Technolithic
                 if(creature.IsLaborAllowed(labor))
                 {
                     ButtonScript priorityButtonScript = creaturesLaborPriorityButtons[creature][labor];
-
                     priorityButtonScript.ParentNode.SetMetadata("priority", priorityValue);
 
                     Color priorityColor = priorityColorPair[priorityValue];
-
                     priorityButtonScript.SetDefaultColor(priorityColor, priorityColor, priorityColor);
-
                     ((MImageUI)priorityButtonScript.ParentNode.GetChildByName("Icon")).Image.Texture = prioritiyIconPair[priorityValue];
 
-                    creature.SetLaborPriority(labor, priorityValue);
+                    pasted.Add(labor, priorityValue);
                 }
             }
+
+            GameplayScene.Commands.Enqueue(new SetLaborPrioritiesCommand(creature, pasted));
         }
 
         private void OnCreatureButtonPressed(bool value, ButtonScript buttonScript)

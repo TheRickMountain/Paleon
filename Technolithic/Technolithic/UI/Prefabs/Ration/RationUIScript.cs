@@ -76,22 +76,17 @@ namespace Technolithic
         {
             Item foodItem = buttonScript.ParentNode.GetMetadata<Item>("item");
 
-            // Update filters
-            foreach(var kvp in settlerNodePairs)
+            if (buttonScript.LeftButtonDetected || buttonScript.RightButtonDetected)
             {
-                SettlerCmp settler = kvp.Key;
+                List<SettlerCmp> settlers = settlerNodePairs.Keys.ToList();
+                bool isAllowed = buttonScript.LeftButtonDetected;
 
-                if(buttonScript.LeftButtonDetected)
-                {
-                    settler.FoodRation.SetFilter(foodItem, true);
-                }
-                else if(buttonScript.RightButtonDetected)
-                {
-                    settler.FoodRation.SetFilter(foodItem, false);
-                }
+                GameplayScene.Commands.Enqueue(new SetFoodAllowedCommand(settlers, foodItem, isAllowed), () => UpdateFoodToggles(foodItem));
             }
+        }
 
-            // Update toggles
+        private void UpdateFoodToggles(Item foodItem)
+        {
             foreach (var kvp in toggles)
             {
                 MToggleUI toggle = kvp.Key;
@@ -100,6 +95,7 @@ namespace Technolithic
                 if(toggle.GetMetadata<Item>("item") == foodItem)
                 {
                     bool isFoodAllowed = settler.FoodRation.IsFoodAllowed(foodItem);
+
                     toggle.GetComponent<ToggleScript>().SilentCheck(isFoodAllowed);
                 }
             }
@@ -149,14 +145,14 @@ namespace Technolithic
             SettlerCmp settler = toggles[sender];
             Item item = sender.GetMetadata<Item>("item");
             bool toggleValue = sender.GetComponent<ToggleScript>().IsOn;
-            settler.FoodRation.SetFilter(item, toggleValue);
+            GameplayScene.Commands.Enqueue(new SetFoodAllowedCommand(new[] { settler }, item, toggleValue));
         }
 
         private void SetRationForNewSettlers(bool value, MToggleUI sender)
         {
             Item item = sender.GetMetadata<Item>("item");
             bool toggleValue = sender.GetComponent<ToggleScript>().IsOn;
-            GameplayScene.WorldManager.NewSettlerFoodRationFilters[item] = toggleValue;
+            GameplayScene.Commands.Enqueue(new SetNewSettlerFoodCommand(item, toggleValue));
         }
 
         private MNode CreateNode(SettlerCmp settler)

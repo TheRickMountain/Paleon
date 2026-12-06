@@ -200,73 +200,52 @@ namespace Technolithic
 
         private void Add(bool value, ButtonScript sender)
         {
-            foreach (var item in selectedItems)
-            {
-                int itemLimit = resourcesLimitManager.GetItemLimit(item);
-
-                if (MInput.Keyboard.Check(Microsoft.Xna.Framework.Input.Keys.LeftShift))
-                {
-                    resourcesLimitManager.SetItemLimit(item, Math.Min(99, itemLimit + 5));
-                }
-                else if (MInput.Keyboard.Check(Microsoft.Xna.Framework.Input.Keys.LeftControl))
-                {
-                    resourcesLimitManager.SetItemLimit(item, Math.Min(99, itemLimit + 10));
-                }
-                else
-                {
-                    resourcesLimitManager.SetItemLimit(item, Math.Min(99, itemLimit + 1));
-                }
-
-                itemLimit = resourcesLimitManager.GetItemLimit(item);
-
-                UpdateItemLimitText(item, itemLimit);
-            }
+            int step = GetStepFromModifiers();
+            SetLimits(itemLimit => Math.Min(99, itemLimit + step));
         }
 
         private void Sub(bool value, ButtonScript sender)
         {
-            foreach (var item in selectedItems)
-            {
-                int itemLimit = resourcesLimitManager.GetItemLimit(item);
-
-                if (MInput.Keyboard.Check(Microsoft.Xna.Framework.Input.Keys.LeftShift))
-                {
-                    resourcesLimitManager.SetItemLimit(item, Math.Max(0, itemLimit - 5));
-                }
-                else if (MInput.Keyboard.Check(Microsoft.Xna.Framework.Input.Keys.LeftControl))
-                {
-                    resourcesLimitManager.SetItemLimit(item, Math.Max(0, itemLimit - 10));
-                }
-                else
-                {
-                    resourcesLimitManager.SetItemLimit(item, Math.Max(0, itemLimit - 1));
-                }
-
-                itemLimit = resourcesLimitManager.GetItemLimit(item);
-
-                UpdateItemLimitText(item, itemLimit);
-            }
+            int step = GetStepFromModifiers();
+            SetLimits(itemLimit => Math.Max(0, itemLimit - step));
         }
 
         private void Repeat(bool value, ButtonScript sender)
         {
+            SetLimits(itemLimit => itemLimit == -1 ? 0 : -1);
+        }
+
+        // Shift changes the limit by 5, Ctrl by 10.
+        private static int GetStepFromModifiers()
+        {
+            if (MInput.Keyboard.Check(Microsoft.Xna.Framework.Input.Keys.LeftShift))
+            {
+                return 5;
+            }
+            else if (MInput.Keyboard.Check(Microsoft.Xna.Framework.Input.Keys.LeftControl))
+            {
+                return 10;
+            }
+
+            return 1;
+        }
+
+        private void SetLimits(Func<int, int> getNewLimit)
+        {
+            Dictionary<Item, int> limits = new Dictionary<Item, int>();
+
             foreach (var item in selectedItems)
             {
-                int itemLimit = resourcesLimitManager.GetItemLimit(item);
-
-                if (itemLimit == -1)
-                {
-                    resourcesLimitManager.SetItemLimit(item, 0);
-                }
-                else
-                {
-                    resourcesLimitManager.SetItemLimit(item, -1);
-                }
-
-                itemLimit = resourcesLimitManager.GetItemLimit(item);
-
-                UpdateItemLimitText(item, itemLimit);
+                limits[item] = getNewLimit(resourcesLimitManager.GetItemLimit(item));
             }
+
+            GameplayScene.Commands.Enqueue(new SetResourceLimitsCommand(limits), () =>
+            {
+                foreach (Item item in limits.Keys)
+                {
+                    UpdateItemLimitText(item, resourcesLimitManager.GetItemLimit(item));
+                }
+            });
         }
     }
 }

@@ -946,31 +946,37 @@ namespace Technolithic
             if (!OnGameMenu)
             {
                 UpdateFrame();
+            }
 
-                MInput.ForbidReads("simulation update");
-                Commands.ExecuteAll();
+            // Commands run also while a main panel is open: panels like rations and labor priorities give them.
+            MInput.ForbidReads("simulation update");
+            Commands.ExecuteAll();
+
+            if (!OnGameMenu)
+            {
                 UpdateSimulation();
-                MInput.AllowReads();
+            }
 
-                Commands.RunFeedback();
+            MInput.AllowReads();
 
-                if(IsAutosaveTriggered)
+            Commands.RunFeedback();
+
+            if (!OnGameMenu && IsAutosaveTriggered)
+            {
+                IsAutosaveTriggered = false;
+
+                string worldSavesDirectory = Path.Combine(Engine.GetGameDirectory(), "Saves", WorldName);
+                if (Directory.Exists(worldSavesDirectory) == false)
                 {
-                    IsAutosaveTriggered = false;
+                    Directory.CreateDirectory(worldSavesDirectory);
+                }
 
-                    string worldSavesDirectory = Path.Combine(Engine.GetGameDirectory(), "Saves", WorldName);
-                    if (Directory.Exists(worldSavesDirectory) == false)
+                for (int i = 0; i < 1000; i++)
+                {
+                    if (File.Exists(Path.Combine(worldSavesDirectory, $"Auto {i}")) == false)
                     {
-                        Directory.CreateDirectory(worldSavesDirectory);
-                    }
-
-                    for (int i = 0; i < 1000; i++)
-                    {
-                        if (File.Exists(Path.Combine(worldSavesDirectory, $"Auto {i}")) == false)
-                        {
-                            SaveGame("Auto " + i, true);
-                            break;
-                        }
+                        SaveGame("Auto " + i, true);
+                        break;
                     }
                 }
             }

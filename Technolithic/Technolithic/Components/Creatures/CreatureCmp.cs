@@ -38,7 +38,11 @@ namespace Technolithic
     {
         public Guid Id { get; set; }
 
-        public string Name { get; set; }
+        public string Name => CustomName ?? defaultName;
+        public string CustomName { get; private set; }
+        public bool HasCustomName => CustomName != null;
+
+        private readonly string defaultName;
 
         public CreatureCmp Parent { get; set; }
         public CreatureCmp Child { get; set; }
@@ -97,6 +101,9 @@ namespace Technolithic
 
         private Vector2 knockbackOffset;
 
+        // Bottom center of the creature's tile, following the body when it is knocked back
+        public Vector2 FeetPosition => Entity.Position + knockbackOffset + new Vector2(Engine.TILE_SIZE / 2f, Engine.TILE_SIZE);
+
         private Timer attackRechargeTimer;
         private float rechargeTime;
 
@@ -108,7 +115,7 @@ namespace Technolithic
         {
             Id = Guid.NewGuid();
 
-            Name = name;
+            defaultName = name;
             CreatureStats = stats;
             Speed = moveSpeed;
             CreatureType = creatureType;
@@ -377,6 +384,12 @@ namespace Technolithic
                     }
                 }
             }
+        }
+
+        // An empty name brings the default one back
+        public void Rename(string name)
+        {
+            CustomName = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
         }
 
         public bool IsLaborAllowed(LaborType laborType)

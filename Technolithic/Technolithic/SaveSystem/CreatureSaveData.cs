@@ -16,6 +16,8 @@ namespace Technolithic
         public int X { get; set; }
         public int Y { get; set; }
         public string Name { get; set; }
+        // Null in saves before 1.8.0
+        public bool? HasCustomName { get; set; }
         public Color HairColor { get; set; }
         public Dictionary<int, bool> Ration { get; set; }
         public Dictionary<LaborType, bool> LaborsPriorities { get; set; }

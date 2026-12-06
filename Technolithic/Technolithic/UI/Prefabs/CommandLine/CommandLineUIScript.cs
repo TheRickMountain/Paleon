@@ -189,7 +189,7 @@ namespace Technolithic
             CreatureCmp creature = entity?.Get<CreatureCmp>();
             if (creature != null)
             {
-                creature.Name = name;
+                creature.Rename(name);
             }
         }
 
@@ -299,12 +299,18 @@ namespace Technolithic
         }
 
         [Command("spawn_animal")]
-        private static void SpawnAnimal(string animalName)
+        private static void SpawnAnimal(string animalName, int daysUntilAging = 0)
         {
             int x = GameplayScene.MouseTile.X;
             int y = GameplayScene.MouseTile.Y;
             AnimalTemplate animalTemplate = AnimalTemplateDatabase.GetAnimalTemplateByName(animalName);
-            GameplayScene.Instance.SpawnAnimal(x, y, animalTemplate, animalTemplate.DaysUntilAging);
+
+            if (daysUntilAging <= 0)
+            {
+                daysUntilAging = animalTemplate.DaysUntilAging;
+            }
+
+            GameplayScene.Instance.SpawnAnimal(x, y, animalTemplate, daysUntilAging);
         }
 
         [Command("add_item")]

@@ -28,9 +28,6 @@ namespace Technolithic
         private MSliderBar soundSlider;
         private MSliderBar musicSlider;
 
-        private MToggleUI edgeScrollingCameraCheckbox;
-        private MyText edgeScrollingCameraText;
-
         public GameMenuScript() : base(false)
         {
         }
@@ -107,20 +104,25 @@ namespace Technolithic
             audioListView.AddItem(musicText);
             audioListView.AddItem(musicSlider);
 
-            edgeScrollingCameraText = new MyText(ParentNode.Scene);
-            edgeScrollingCameraText.Text = Localization.GetLocalizedText("edge_scrolling_camera");
-            edgeScrollingCameraText.X = 8;
+            settingsListView.AddItem(CreateToggle("edge_scrolling_camera", GameSettings.EdgeScrollingCamera, OnEdgeSlideringCameraCheckboxChanged));
+            settingsListView.AddItem(CreateToggle("show_creature_names", GameSettings.ShowCreatureNames, OnShowCreatureNamesCheckboxChanged));
+        }
 
-            edgeScrollingCameraCheckbox = new MToggleUI(ParentNode.Scene, GameSettings.EdgeScrollingCamera, false);
-            edgeScrollingCameraCheckbox.GetComponent<ToggleScript>().AddOnValueChangedCallback(OnEdgeSlideringCameraCheckboxChanged);
-            edgeScrollingCameraCheckbox.X = edgeScrollingCameraText.LocalX + edgeScrollingCameraText.TextWidth + 5;
+        private MNode CreateToggle(string textKey, bool value, Action<bool, MToggleUI> onValueChanged)
+        {
+            MyText text = new MyText(ParentNode.Scene);
+            text.Text = Localization.GetLocalizedText(textKey);
+            text.X = 8;
 
-            MNode edgeScrollingCameraNode = new MNode(ParentNode.Scene);
-            edgeScrollingCameraNode.AddChildNode(edgeScrollingCameraText);
-            edgeScrollingCameraNode.AddChildNode(edgeScrollingCameraCheckbox);
+            MToggleUI checkbox = new MToggleUI(ParentNode.Scene, value, false);
+            checkbox.GetComponent<ToggleScript>().AddOnValueChangedCallback(onValueChanged);
+            checkbox.X = text.LocalX + text.TextWidth + 5;
 
+            MNode node = new MNode(ParentNode.Scene);
+            node.AddChildNode(text);
+            node.AddChildNode(checkbox);
 
-            settingsListView.AddItem(edgeScrollingCameraNode);
+            return node;
         }
 
         private void OnSoundSliderValueChanged(int value, MSliderBar sliderBar)
@@ -138,6 +140,11 @@ namespace Technolithic
         private void OnEdgeSlideringCameraCheckboxChanged(bool value, MToggleUI toggle)
         {
             GameSettings.EdgeScrollingCamera = value;
+        }
+
+        private void OnShowCreatureNamesCheckboxChanged(bool value, MToggleUI toggle)
+        {
+            GameSettings.ShowCreatureNames = value;
         }
 
         private void SetTab(bool value, ButtonScript buttonScript)

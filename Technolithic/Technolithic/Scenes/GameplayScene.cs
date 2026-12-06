@@ -50,6 +50,7 @@ namespace Technolithic
         public SmokeManager SmokeManager { get; private set; }
         public WeatherSoundManager WeatherSoundManager { get; private set; }
         public BuildingRangeRenderer BuildingRangeRenderer { get; private set; }
+        private CreatureNameRenderer creatureNameRenderer;
 
         public WorldState WorldState { get; private set; }
 
@@ -596,7 +597,10 @@ namespace Technolithic
                             {
                                 AnimalTemplate animalTemplate = AnimalTemplateDatabase.GetAnimalTemplateByName(creatureSaveData.AnimalTemplateName);
                                 AnimalCmp animalCmp = SpawnAnimal(creatureSaveData.X, creatureSaveData.Y, animalTemplate, creatureSaveData.DaysUntilAging);
-                                animalCmp.Name = creatureSaveData.Name;
+                                if (creatureSaveData.HasCustomName == true)
+                                {
+                                    animalCmp.Rename(creatureSaveData.Name);
+                                }
                                 animalCmp.Id = creatureSaveData.Id;
                                 if (animalCmp.Id == Guid.Empty)
                                 {
@@ -760,6 +764,7 @@ namespace Technolithic
             SmokeManager = new SmokeManager(WorldState.Wind, Engine.Instance.WindSettings.SmokeDrift);
             MessageManager = new MMessageManager();
             BuildingRangeRenderer = new BuildingRangeRenderer();
+            creatureNameRenderer = new CreatureNameRenderer(CreatureLayer, Engine.Instance.CreatureNameSettings);
 
             // *** Save system independent ***
             OverlayManager = new GameOverlayManager(World);
@@ -1188,6 +1193,8 @@ namespace Technolithic
             OverlayManager.Render();
 
             World.RenderMarkTileMap();
+
+            creatureNameRenderer.Render();
 
             WorldManager.Render();
 

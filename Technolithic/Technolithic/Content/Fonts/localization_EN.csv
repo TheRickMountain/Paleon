@@ -199,6 +199,7 @@ durability,Durability
 duration_x_hours,Duration: {0:0.0} hours
 duration_x_minutes,Duration: {0} minutes
 edge_scrolling_camera,Edge scrolling camera
+show_creature_names,Show creature names
 effects,Effects
 efficiency,Efficiency
 enable_all,Enable all

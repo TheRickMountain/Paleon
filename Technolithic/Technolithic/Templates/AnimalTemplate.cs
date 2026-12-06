@@ -24,6 +24,7 @@ namespace Technolithic
     public class AnimalTemplate : ITradable
     {
         public string Name { get; private set; }
+        public string NameKey { get; private set; }
 
         public AgeState AgeState { get; private set; }
 
@@ -75,7 +76,8 @@ namespace Technolithic
             Json = json.Split('.')[0];
             JObject = JObject.Parse(File.ReadAllText(Path.Combine(Engine.ContentDirectory, "Animals", json)));
 
-            Name = Localization.GetLocalizedText(JObject["key"].Value<string>());
+            NameKey = JObject["key"].Value<string>();
+            Name = Localization.GetLocalizedText(NameKey);
 
             AgeState = (AgeState)Enum.Parse(typeof(AgeState), JObject["AgeState"].Value<string>());
 

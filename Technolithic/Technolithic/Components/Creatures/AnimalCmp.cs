@@ -538,6 +538,7 @@ namespace Technolithic
                             AnimalTemplate adultAnimalTemplate = AnimalTemplateDatabase.GetAnimalTemplateByName(AnimalTemplate.Json.Replace("_baby", "_adult"));
                             Tile spawnTile = Movement.CurrentTile;
                             AnimalCmp adultAnimal = GameplayScene.Instance.SpawnAnimal(spawnTile.X, spawnTile.Y, adultAnimalTemplate, adultAnimalTemplate.DaysUntilAging);
+                            adultAnimal.Rename(CustomName);
                             if (IsDomesticated)
                             {
                                 adultAnimal.GatherProduct = true;
@@ -556,6 +557,7 @@ namespace Technolithic
                             AnimalTemplate oldAnimalTemplate = AnimalTemplateDatabase.GetAnimalTemplateByName(AnimalTemplate.Json.Replace("_adult", "_old"));
                             Tile spawnTile = Movement.CurrentTile;
                             AnimalCmp oldAnimal = GameplayScene.Instance.SpawnAnimal(spawnTile.X, spawnTile.Y, oldAnimalTemplate, oldAnimalTemplate.DaysUntilAging);
+                            oldAnimal.Rename(CustomName);
                             if (IsDomesticated)
                             {
                                 oldAnimal.Slaughter = true;
@@ -921,6 +923,7 @@ namespace Technolithic
             creatureSaveData.X = Movement.CurrentTile.X;
             creatureSaveData.Y = Movement.CurrentTile.Y;
             creatureSaveData.Name = Name;
+            creatureSaveData.HasCustomName = HasCustomName;
             creatureSaveData.HairColor = GetHairColor();
 
             creatureSaveData.Ration = new Dictionary<int, bool>();

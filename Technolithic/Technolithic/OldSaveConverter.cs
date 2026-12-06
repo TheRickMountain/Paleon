@@ -170,11 +170,11 @@ namespace Technolithic
                         continue;
                     }
 
-                    buildingSaveData.HutAssignedCreatures = new List<Guid>();
+                    buildingSaveData.HutAssignedCreatureIds = new List<int>();
 
                     for (int i = 0; i < buildingTemplate.Assignable.Slots; i++)
                     {
-                        buildingSaveData.HutAssignedCreatures.Add(Guid.Empty);
+                        buildingSaveData.HutAssignedCreatureIds.Add(0);
                     }
                 }
             }
@@ -203,6 +203,7 @@ namespace Technolithic
             WallsToTileLayerMigration.Apply(saveManager.Data, GetWallId);
             FarmlandMigration.Apply(saveManager.Data, IsCrop, IsAllowedOnFarmland);
             CustomAnimalNameMigration.Apply(saveManager.Data, GetSpeciesNames);
+            EntityIdMigration.Apply(saveManager.Data);
         }
 
         private static IEnumerable<string> GetSpeciesNames(string animalTemplateName)

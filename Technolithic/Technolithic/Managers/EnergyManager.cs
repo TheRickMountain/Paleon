@@ -190,11 +190,11 @@ namespace Technolithic
 
         public void Render()
         {
-            if (GameplayScene.WorldManager.CurrentAction == MyAction.Build)
+            if (GameplayScene.PlayerTools.CurrentAction == MyAction.Build)
             {
                 World world = GameplayScene.Instance.World;
 
-                BuildingTemplate currentBuildingTemplate = GameplayScene.WorldManager.CurrentBuildingTemplate;
+                BuildingTemplate currentBuildingTemplate = GameplayScene.PlayerTools.CurrentBuildingTemplate;
 
                 if (currentBuildingTemplate == null)
                     return;

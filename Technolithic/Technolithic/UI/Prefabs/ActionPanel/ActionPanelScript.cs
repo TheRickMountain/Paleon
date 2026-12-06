@@ -62,7 +62,7 @@ namespace Technolithic
                 true, Keys.X);
             
 
-            GameplayScene.WorldManager.SetMyAction(MyAction.None, null);
+            GameplayScene.PlayerTools.SetMyAction(MyAction.None, null);
 
             GameplayScene.Instance.ProgressTree.TechnologyUnlocked += UpdateButtons;
 
@@ -139,7 +139,7 @@ namespace Technolithic
             MyAction selectedAction = buttonsActions[pressedButton];
 
             MImageUI buttonIcon = (MImageUI)pressedButton.GetChildByName("Icon");
-            GameplayScene.WorldManager.SetMyAction(selectedAction, buttonIcon.GetComponent<MImageCmp>().Texture);
+            GameplayScene.PlayerTools.SetMyAction(selectedAction, buttonIcon.GetComponent<MImageCmp>().Texture);
         }
 
         public void ArrangeButtons()

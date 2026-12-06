@@ -9,10 +9,13 @@ namespace Technolithic
 {
     public class CreatureSaveData
     {
-
-        public Guid Id { get; set; }
-        public Guid ParentId { get; set; }
-        public Guid ChildId { get; set; }
+        public int EntityId { get; set; }
+        // 0 when the creature has no child (a pet following it)
+        public int ChildEntityId { get; set; }
+        [Obsolete("Saves before 1.8.0 only, read by EntityIdMigration")]
+        public Guid? Id { get; set; }
+        [Obsolete("Saves before 1.8.0 only, read by EntityIdMigration")]
+        public Guid? ChildId { get; set; }
         public int X { get; set; }
         public int Y { get; set; }
         public string Name { get; set; }

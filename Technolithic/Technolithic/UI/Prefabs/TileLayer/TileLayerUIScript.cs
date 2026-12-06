@@ -1,4 +1,5 @@
-﻿using Microsoft.Xna.Framework.Input;
+﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
 
 namespace Technolithic
 {
@@ -84,7 +85,8 @@ namespace Technolithic
 
         private void ToggleDestruction(bool value, ButtonScript sender)
         {
-            TileLayerDestruction.Toggle(tile, layer);
+            bool isMarked = TileLayerDestruction.IsMarked(tile, layer);
+            GameplayScene.Commands.Enqueue(new SetLayerDestructionCommand(new Point(tile.X, tile.Y), layer, isMarked == false));
         }
 
         private void Pick(bool value, ButtonScript sender)

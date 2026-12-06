@@ -29,8 +29,8 @@ namespace Technolithic
 
         public void Open(BuildingCategory category, string name)
         {
-            GameplayScene.WorldManager.SetMyAction(MyAction.Build, null);
-            GameplayScene.WorldManager.SetBuilding(null);
+            GameplayScene.PlayerTools.SetMyAction(MyAction.Build, null);
+            GameplayScene.PlayerTools.SetBuilding(null);
 
             ((RichTextUI)ParentNode.GetChildByName("Label")).Text = name;
 
@@ -119,7 +119,7 @@ namespace Technolithic
         {
             BuildingTemplate buildingTemplate = buttonsBuildings[(VeryBigButton)buttonScript.ParentNode];
 
-            GameplayScene.WorldManager.SetBuilding(buildingTemplate);
+            GameplayScene.PlayerTools.SetBuilding(buildingTemplate);
             GameplayScene.UIRootNodeScript.OpenBuildingTemplateRecipeUI(buildingTemplate);
         }
 

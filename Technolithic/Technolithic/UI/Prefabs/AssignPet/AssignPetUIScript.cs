@@ -45,7 +45,7 @@ namespace Technolithic
                 .Select(x => x.Get<AnimalCmp>())
                 .Where(x => x.IsDead == false && x.IsDomesticated && x.AgeState == AgeState.Adult && x.AnimalTemplate.IsPet)
                 .OrderBy(x => x.Name)
-                .ThenBy(x => x.Id))
+                .ThenBy(x => x.Entity.Id))
             {
                 MNode element;
 
@@ -128,40 +128,7 @@ namespace Technolithic
         {
             CreatureCmp childCreature = ((CreatureButton)buttonScript.ParentNode).Creature;
 
-            if (childCreature.Parent == null)
-            {
-                childCreature.Parent = parentCreature;
-
-                if (parentCreature.Child != null)
-                {
-                    parentCreature.Child.Parent = null;
-                }
-
-                parentCreature.Child = childCreature;
-            }
-            else if (childCreature.Parent == parentCreature)
-            {
-                childCreature.Parent = null;
-                parentCreature.Child = null;
-            }
-            else
-            {
-                if(childCreature.Parent != null)
-                {
-                    childCreature.Parent.Child = null;
-                }
-
-                childCreature.Parent = parentCreature;
-
-                if(parentCreature.Child != null)
-                {
-                    parentCreature.Child.Parent = null;
-                }
-
-                parentCreature.Child = childCreature;
-            }
-
-            UpdateElements();
+            GameplayScene.Commands.Enqueue(new TogglePetCommand(parentCreature.Entity.Id, childCreature.Entity.Id), UpdateElements);
         }
     }
 }

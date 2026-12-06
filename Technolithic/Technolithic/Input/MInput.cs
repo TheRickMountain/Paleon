@@ -27,6 +27,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -35,51 +36,64 @@ namespace Technolithic
 {
     public static class MInput
     {
-        public static KeyboardData Keyboard { get; private set; }
-        public static MouseData Mouse { get; private set; }
-        public static GamePadData[] GamePads { get; private set; }
+        private static KeyboardData keyboard;
+        private static MouseData mouse;
+        private static GamePadData[] gamePads;
+
+        public static KeyboardData Keyboard { get { CheckReadsAllowed(); return keyboard; } }
+        public static MouseData Mouse { get { CheckReadsAllowed(); return mouse; } }
+        public static GamePadData[] GamePads { get { CheckReadsAllowed(); return gamePads; } }
 
         //internal static List<VirtualInput> VirtualInputs;
 
         public static bool Active = true;
         public static bool Disabled = false;
 
+        // When set, replace the devices' state, also while the window is inactive:
+        // e.g. an autotest that clicks, drags and presses keys like a player.
+        public static Func<MouseState> MouseSource { get; set; }
+        public static Func<KeyboardState> KeyboardSource { get; set; }
+
+        public static bool HasSource => MouseSource != null || KeyboardSource != null;
+
+        private static string readsForbiddenDuring;
+
         internal static void Initialize()
         {
             //Init devices
-            Keyboard = new KeyboardData();
-            Mouse = new MouseData();
-            GamePads = new GamePadData[4];
+            keyboard = new KeyboardData();
+            mouse = new MouseData();
+            gamePads = new GamePadData[4];
             for (int i = 0; i < 4; i++)
-                GamePads[i] = new GamePadData((PlayerIndex)i);
+                gamePads[i] = new GamePadData((PlayerIndex)i);
             //VirtualInputs = new List<VirtualInput>();
         }
 
         internal static void Shutdown()
         {
-            foreach (var gamepad in GamePads)
+            foreach (var gamepad in gamePads)
                 gamepad.StopRumble();
         }
 
         internal static void Update()
         {
-            if (Engine.Instance.IsActive && Active)
+            if ((Engine.Instance.IsActive && Active) || HasSource)
             {
                 //Keyboard.UpdateNull();
                 //Mouse.UpdateNull();
 
-                Keyboard.Update();
-                Mouse.Update();
+                keyboard.Update();
+                mouse.Update();
 
                 for (int i = 0; i < 4; i++)
-                    GamePads[i].Update();
+                    gamePads[i].Update();
             }
             else
             {
-                Keyboard.UpdateNull();
-                Mouse.UpdateNull();
+                keyboard.UpdateNull();
+                mouse.UpdateNull();
                 for (int i = 0; i < 4; i++)
-                    GamePads[i].UpdateNull();
+                    gamePads[i].UpdateNull();
             }
 
             //UpdateVirtualInputs();
@@ -87,12 +101,33 @@ namespace Technolithic
 
         public static void UpdateNull()
         {
-            Keyboard.UpdateNull();
-            Mouse.UpdateNull();
+            keyboard.UpdateNull();
+            mouse.UpdateNull();
             for (int i = 0; i < 4; i++)
-                GamePads[i].UpdateNull();
+                gamePads[i].UpdateNull();
 
             //UpdateVirtualInputs();
+        }
+
+        // Debug builds only: until AllowReads, reading the keyboard, mouse or gamepads throws.
+        // Guards code that must not depend on the player's input, such as a simulation update.
+        [Conditional("DEBUG")]
+        public static void ForbidReads(string during)
+        {
+            readsForbiddenDuring = during;
+        }
+
+        [Conditional("DEBUG")]
+        public static void AllowReads()
+        {
+            readsForbiddenDuring = null;
+        }
+
+        [Conditional("DEBUG")]
+        private static void CheckReadsAllowed()
+        {
+            if (readsForbiddenDuring != null)
+                throw new InvalidOperationException($"Input must not be read during the {readsForbiddenDuring}.");
         }
 
         //private static void UpdateVirtualInputs()
@@ -116,7 +151,7 @@ namespace Technolithic
             internal void Update()
             {
                 PreviousState = CurrentState;
-                CurrentState = Microsoft.Xna.Framework.Input.Keyboard.GetState();
+                CurrentState = KeyboardSource?.Invoke() ?? Microsoft.Xna.Framework.Input.Keyboard.GetState();
             }
 
             internal void UpdateNull()
@@ -240,7 +275,7 @@ namespace Technolithic
             internal void Update()
             {
                 PreviousState = CurrentState;
-                CurrentState = Microsoft.Xna.Framework.Input.Mouse.GetState();
+                CurrentState = MouseSource?.Invoke() ?? Microsoft.Xna.Framework.Input.Mouse.GetState();
             }
 
             internal void UpdateNull()

@@ -368,7 +368,7 @@ namespace Technolithic
             GameDeltaTime = DeltaTime * GameSpeed;
 
             //Update input
-            if (IsActive)
+            if (IsActive || MInput.HasSource)
             {
                 MInput.Update();
             }

@@ -305,7 +305,7 @@ namespace Technolithic
 
             if (MInput.Keyboard.Pressed(Microsoft.Xna.Framework.Input.Keys.Escape))
             {
-                GameplayScene.WorldManager.SetMyAction(MyAction.None, null);
+                GameplayScene.PlayerTools.SetMyAction(MyAction.None, null);
 
                 if (mainPanel != null)
                 {
@@ -358,7 +358,7 @@ namespace Technolithic
 
         public void OpenNomadsUI()
         {
-            GameplayScene.WorldManager.SetMyAction(MyAction.None, null);
+            GameplayScene.PlayerTools.SetMyAction(MyAction.None, null);
 
             nomadsUI.GetComponent<NomadsUIScript>().Open();
 
@@ -367,7 +367,7 @@ namespace Technolithic
 
         public void OpenTradingUI(TradingPostBuildingCmp tradingPost)
         {
-            GameplayScene.WorldManager.SetMyAction(MyAction.None, null);
+            GameplayScene.PlayerTools.SetMyAction(MyAction.None, null);
 
             tradingUI.GetComponent<TradingUIScript>().Open(tradingPost);
 
@@ -376,7 +376,7 @@ namespace Technolithic
 
         public void OpenGameMenu()
         {
-            GameplayScene.WorldManager.SetMyAction(MyAction.None, null);
+            GameplayScene.PlayerTools.SetMyAction(MyAction.None, null);
 
             gameMenuUI.GetComponent<GameMenuScript>().Open();
 
@@ -385,7 +385,7 @@ namespace Technolithic
 
         public void OpenTechTreeUI(bool value, ButtonScript buttonScript)
         {
-            GameplayScene.WorldManager.SetMyAction(MyAction.None, null);
+            GameplayScene.PlayerTools.SetMyAction(MyAction.None, null);
 
             techTreeUI.GetComponent<TechTreeUIScript>().Open();
 
@@ -394,7 +394,7 @@ namespace Technolithic
 
         private void OpenLaborPriorityUI(bool value, ButtonScript button)
         {
-            GameplayScene.WorldManager.SetMyAction(MyAction.None, null);
+            GameplayScene.PlayerTools.SetMyAction(MyAction.None, null);
 
             laborPriorityUI.GetComponent<LaborPriorityUIScript>().Open();
 
@@ -403,14 +403,14 @@ namespace Technolithic
 
         private void OpenCommandLineUI()
         {
-            GameplayScene.WorldManager.SetMyAction(MyAction.None, null);
+            GameplayScene.PlayerTools.SetMyAction(MyAction.None, null);
 
             OpenMainPanel(commandLineUI);
         }
 
         private void OpenRationUI(bool value, ButtonScript buttonScript)
         {
-            GameplayScene.WorldManager.SetMyAction(MyAction.None, null);
+            GameplayScene.PlayerTools.SetMyAction(MyAction.None, null);
 
             rationUI.GetComponent<RationUIScript>().Open();
 
@@ -419,7 +419,7 @@ namespace Technolithic
 
         private void OpenResourcesLimitUI(bool value, ButtonScript buttonScript)
         {
-            GameplayScene.WorldManager.SetMyAction(MyAction.None, null);
+            GameplayScene.PlayerTools.SetMyAction(MyAction.None, null);
 
             resourcesLimitUI.GetComponent<ResourcesLimitUIScript>().Open(GameplayScene.Instance.ResourcesLimitManager);
 
@@ -428,7 +428,7 @@ namespace Technolithic
 
         private void OpenResourcesUI(bool value, ButtonScript buttonScript)
         {
-            GameplayScene.WorldManager.SetMyAction(MyAction.None, null);
+            GameplayScene.PlayerTools.SetMyAction(MyAction.None, null);
 
             resourcesUI.GetComponent<ResourcesUIScript>().Open();
 
@@ -437,7 +437,7 @@ namespace Technolithic
 
         private void OpenAchievementsUI(bool value, ButtonScript buttonScript)
         {
-            GameplayScene.WorldManager.SetMyAction(MyAction.None, null);
+            GameplayScene.PlayerTools.SetMyAction(MyAction.None, null);
 
             achievementsUI.GetComponent<AchievementsUIScript>().Open();
 

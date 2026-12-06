@@ -63,13 +63,16 @@ namespace Technolithic
             enabledFilters.UnionWith(All);
         }
 
-        public static void MarkForDestruction(Tile[,] tiles, ProgressTree progressTree)
+        public static IReadOnlyList<DestructFilter> GetActive(ProgressTree progressTree)
         {
-            IReadOnlyList<DestructFilter> activeFilters = GetAvailable(progressTree).Where(IsEnabled).ToList();
+            return GetAvailable(progressTree).Where(IsEnabled).ToList();
+        }
 
+        public static void MarkForDestruction(IEnumerable<Tile> tiles, IReadOnlyList<DestructFilter> filters)
+        {
             foreach (Tile tile in tiles)
             {
-                foreach (DestructFilter filter in activeFilters)
+                foreach (DestructFilter filter in filters)
                 {
                     filter.MarkForDestruction(tile);
                 }

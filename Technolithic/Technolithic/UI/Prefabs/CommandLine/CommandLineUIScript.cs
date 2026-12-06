@@ -133,7 +133,7 @@ namespace Technolithic
         [Command("add_growing_progress")]
         public static void AddGrowingProgressToPlant(int value)
         {
-            Entity entity = GameplayScene.WorldManager.GetSelectedEntity();
+            Entity entity = GameplayScene.PlayerTools.GetSelectedEntity();
             FarmPlot farmPlot = entity?.Get<FarmPlot>();
             if (farmPlot == null)
                 return;
@@ -177,7 +177,7 @@ namespace Technolithic
         [Command("kill")]
         private static void Kill()
         {
-            Entity entity = GameplayScene.WorldManager.GetSelectedEntity();
+            Entity entity = GameplayScene.PlayerTools.GetSelectedEntity();
             CreatureCmp creature = entity?.Get<CreatureCmp>();
             creature?.Die(null);
         }
@@ -185,7 +185,7 @@ namespace Technolithic
         [Command("rename")]
         private static void Rename(string name)
         {
-            Entity entity = GameplayScene.WorldManager.GetSelectedEntity();
+            Entity entity = GameplayScene.PlayerTools.GetSelectedEntity();
             CreatureCmp creature = entity?.Get<CreatureCmp>();
             if (creature != null)
             {
@@ -196,7 +196,7 @@ namespace Technolithic
         [Command("set")]
         private static void SetAttribute(AttributeType attributeType, int value)
         {
-            Entity entity = GameplayScene.WorldManager.GetSelectedEntity();
+            Entity entity = GameplayScene.PlayerTools.GetSelectedEntity();
             CreatureCmp creature = entity?.Get<CreatureCmp>();
             if (creature != null)
             {
@@ -211,7 +211,7 @@ namespace Technolithic
         [Command("add_status_effect")]
         private static void AddStatusEffect(StatusEffectId statusEffectId)
         {
-            Entity entity = GameplayScene.WorldManager.GetSelectedEntity();
+            Entity entity = GameplayScene.PlayerTools.GetSelectedEntity();
             CreatureCmp creature = entity?.Get<CreatureCmp>();
             if (creature != null)
             {
@@ -222,7 +222,7 @@ namespace Technolithic
         [Command("remove_status_effect")]
         private static void RemoveStatusEffect(StatusEffectId statusEffectId)
         {
-            Entity entity = GameplayScene.WorldManager.GetSelectedEntity();
+            Entity entity = GameplayScene.PlayerTools.GetSelectedEntity();
             CreatureCmp creature = entity?.Get<CreatureCmp>();
             if (creature != null)
             {
@@ -233,7 +233,7 @@ namespace Technolithic
         [Command("clean_manure")]
         private static void CleanManure()
         {
-            Entity entity = GameplayScene.WorldManager.GetSelectedEntity();
+            Entity entity = GameplayScene.PlayerTools.GetSelectedEntity();
             AnimalPenBuildingCmp animalPen = entity.GetCompletedBuilding<AnimalPenBuildingCmp>();
             if (animalPen != null)
             {
@@ -244,7 +244,7 @@ namespace Technolithic
         [Command("ready_to_fertilize")]
         private static void SetReadyToFertilize()
         {
-            Entity entity = GameplayScene.WorldManager.GetSelectedEntity();
+            Entity entity = GameplayScene.PlayerTools.GetSelectedEntity();
             AnimalCmp animal = entity?.Get<AnimalCmp>();
             if (animal != null)
             {
@@ -371,7 +371,7 @@ namespace Technolithic
         [Command("gbtac")]
         private static void GiveBirthToAChild()
         {
-            Entity entity = GameplayScene.WorldManager.GetSelectedEntity();
+            Entity entity = GameplayScene.PlayerTools.GetSelectedEntity();
             AnimalCmp animal = entity?.Get<AnimalCmp>();
             if (animal != null)
             {
@@ -382,7 +382,7 @@ namespace Technolithic
         [Command("domesticate")]
         private static void Domesticate()
         {
-            Entity entity = GameplayScene.WorldManager.GetSelectedEntity();
+            Entity entity = GameplayScene.PlayerTools.GetSelectedEntity();
             AnimalCmp animal = entity?.Get<AnimalCmp>();
             if (animal != null)
             {
@@ -393,7 +393,7 @@ namespace Technolithic
         [Command("fertilize")]
         private static void Fertilize()
         {
-            Entity entity = GameplayScene.WorldManager.GetSelectedEntity();
+            Entity entity = GameplayScene.PlayerTools.GetSelectedEntity();
             AnimalCmp animal = entity?.Get<AnimalCmp>();
             if (animal != null)
             {

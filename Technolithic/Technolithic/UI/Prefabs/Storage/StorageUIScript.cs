@@ -47,8 +47,8 @@ namespace Technolithic
 
         private void OnSliderBarCurrentValueChanged(int value, MSliderBar sliderBar)
         {
-            selectedStorage.CurrentCapacity = value;
-            spaceTextCmp.Text = $"{Localization.GetLocalizedText("stored")}: {selectedStorage.Inventory.TotalItemsCount} / {selectedStorage.CurrentCapacity}";
+            StorageBuildingCmp storage = selectedStorage;
+            GameplayScene.Commands.Enqueue(new SetStorageCapacityCommand(storage.Entity.Id, value), () => UpdateStorageCapacityInfo(storage));
         }
 
         public void SetStockpile(StorageBuildingCmp storage)
@@ -229,34 +229,26 @@ namespace Technolithic
 
         private void OnAllowAllButtonPressed(bool value, ButtonScript buttonScript)
         {
-            selectedStorage.SetAllowanceMode(AllowanceMode.All);
-
-            UpdateItemsCheckboxes();
+            GameplayScene.Commands.Enqueue(new SetAllowanceModeCommand(selectedStorage.Entity.Id, AllowanceMode.All), UpdateItemsCheckboxes);
         }
 
         private void OnBanAllButtonPressed(bool value, ButtonScript buttonScript)
         {
-            selectedStorage.SetAllowanceMode(AllowanceMode.Nothing);
-
-            UpdateItemsCheckboxes();
+            GameplayScene.Commands.Enqueue(new SetAllowanceModeCommand(selectedStorage.Entity.Id, AllowanceMode.Nothing), UpdateItemsCheckboxes);
         }
 
         private void AllowCategory(bool value, ButtonScript buttonScript)
         {
             int itemCategory = buttonScript.ParentNode.GetMetadata<int>("itemCategory");
 
-            selectedStorage.AllowCategory(itemCategory);
-
-            UpdateItemsCheckboxes();
+            GameplayScene.Commands.Enqueue(new AllowItemCategoryCommand(selectedStorage.Entity.Id, itemCategory), UpdateItemsCheckboxes);
         }
 
         private void ClearCategory(bool value, ButtonScript buttonScript)
         {
             int itemCategory = buttonScript.ParentNode.GetMetadata<int>("itemCategory");
 
-            selectedStorage.ClearCategory(itemCategory);
-
-            UpdateItemsCheckboxes();
+            GameplayScene.Commands.Enqueue(new ClearItemCategoryCommand(selectedStorage.Entity.Id, itemCategory), UpdateItemsCheckboxes);
         }
 
         private void ExpandCategory(bool value, ButtonScript buttonScript)
@@ -347,15 +339,18 @@ namespace Technolithic
 
         private void SetToggle(bool value, MToggleUI toggleUI)
         {
+            bool isOn = toggleUI.GetComponent<ToggleScript>().IsOn;
+
             if (nodesItems.ContainsKey(toggleUI.ParentNode))
             {
                 Item item = nodesItems[toggleUI.ParentNode];
 
-                selectedStorage.SetItemFilter(item, toggleUI.GetComponent<ToggleScript>().IsOn);
+                GameplayScene.Commands.Enqueue(new SetItemFiltersCommand(selectedStorage.Entity.Id, new[] { item }, isOn));
             }
             else if(nodesCategories.ContainsKey(toggleUI.ParentNode))
             {
                 int itemCategory = nodesCategories[toggleUI.ParentNode];
+                List<Item> categoryItems = new List<Item>();
 
                 foreach (var kvp in ItemDatabase.Items)
                 {
@@ -363,14 +358,15 @@ namespace Technolithic
 
                     if (item.ItemCategory == itemCategory)
                     {
-                        bool isOn = toggleUI.GetComponent<ToggleScript>().IsOn;
-                        selectedStorage.SetItemFilter(item, isOn);
+                        categoryItems.Add(item);
                         if (itemsNodes.ContainsKey(item))
                         {
                             itemsNodes[item].GetChildByName("Toggle").GetComponent<ToggleScript>().SilentCheck(isOn);
                         }
                     }
                 }
+
+                GameplayScene.Commands.Enqueue(new SetItemFiltersCommand(selectedStorage.Entity.Id, categoryItems, isOn));
             }
         }
 

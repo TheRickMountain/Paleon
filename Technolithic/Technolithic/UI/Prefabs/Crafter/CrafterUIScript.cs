@@ -209,22 +209,9 @@ namespace Technolithic
         {
             if (selectedCraftingRecipe != null)
             {
-                if (MInput.Keyboard.Check(Microsoft.Xna.Framework.Input.Keys.LeftShift))
-                {
-                    selectedCrafter.AddCraftingRecipe(selectedCraftingRecipe, 5);
-                }
-                else if (MInput.Keyboard.Check(Microsoft.Xna.Framework.Input.Keys.LeftControl))
-                {
-                    selectedCrafter.AddCraftingRecipe(selectedCraftingRecipe, 10);
-                }
-                else
-                {
-                    selectedCrafter.AddCraftingRecipe(selectedCraftingRecipe, 1);
-                }
-
-                string count = selectedCrafter.GetCraftingRecipeCraftCount(selectedCraftingRecipe);
-
-                SetCraftingRecipeCount(selectedCraftingRecipe, count);
+                GameplayScene.Commands.Enqueue(
+                    new AddCraftingRecipeCommand(selectedCrafter.Entity.Id, selectedCraftingRecipe, GetCountFromModifiers()),
+                    RefreshCountOf(selectedCrafter, selectedCraftingRecipe));
             }
         }
 
@@ -232,22 +219,9 @@ namespace Technolithic
         {
             if (selectedCraftingRecipe != null)
             {
-                if (MInput.Keyboard.Check(Microsoft.Xna.Framework.Input.Keys.LeftShift))
-                {
-                    selectedCrafter.SubCraftingRecipe(selectedCraftingRecipe, 5);
-                }
-                else if (MInput.Keyboard.Check(Microsoft.Xna.Framework.Input.Keys.LeftControl))
-                {
-                    selectedCrafter.SubCraftingRecipe(selectedCraftingRecipe, 10);
-                }
-                else
-                {
-                    selectedCrafter.SubCraftingRecipe(selectedCraftingRecipe, 1);
-                }
-
-                string count = selectedCrafter.GetCraftingRecipeCraftCount(selectedCraftingRecipe);
-
-                SetCraftingRecipeCount(selectedCraftingRecipe, count);
+                GameplayScene.Commands.Enqueue(
+                    new SubCraftingRecipeCommand(selectedCrafter.Entity.Id, selectedCraftingRecipe, GetCountFromModifiers()),
+                    RefreshCountOf(selectedCrafter, selectedCraftingRecipe));
             }
         }
 
@@ -255,12 +229,30 @@ namespace Technolithic
         {
             if (selectedCraftingRecipe != null)
             {
-                selectedCrafter.RepeatCraftingRecipe(selectedCraftingRecipe);
-
-                string count = selectedCrafter.GetCraftingRecipeCraftCount(selectedCraftingRecipe);
-
-                SetCraftingRecipeCount(selectedCraftingRecipe, count);
+                GameplayScene.Commands.Enqueue(
+                    new RepeatCraftingRecipeCommand(selectedCrafter.Entity.Id, selectedCraftingRecipe),
+                    RefreshCountOf(selectedCrafter, selectedCraftingRecipe));
             }
+        }
+
+        // Shift adds or removes 5, Ctrl 10.
+        private static int GetCountFromModifiers()
+        {
+            if (MInput.Keyboard.Check(Microsoft.Xna.Framework.Input.Keys.LeftShift))
+            {
+                return 5;
+            }
+            else if (MInput.Keyboard.Check(Microsoft.Xna.Framework.Input.Keys.LeftControl))
+            {
+                return 10;
+            }
+
+            return 1;
+        }
+
+        private Action RefreshCountOf(CrafterBuildingCmp crafter, CraftingRecipe craftingRecipe)
+        {
+            return () => SetCraftingRecipeCount(craftingRecipe, crafter.GetCraftingRecipeCraftCount(craftingRecipe));
         }
     }
 }

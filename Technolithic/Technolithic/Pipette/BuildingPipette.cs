@@ -9,8 +9,8 @@
 
         public static void Pick(BuildingTemplate template, Direction direction)
         {
-            GameplayScene.WorldManager.SetMyAction(MyAction.Build, null);
-            GameplayScene.WorldManager.SetBuilding(template, direction);
+            GameplayScene.PlayerTools.SetMyAction(MyAction.Build, null);
+            GameplayScene.PlayerTools.SetBuilding(template, direction);
             GameplayScene.UIRootNodeScript.CloseEntityPanel();
         }
     }

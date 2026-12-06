@@ -56,6 +56,12 @@ namespace Technolithic
 
         public static WorldManager WorldManager { get; private set; }
 
+        public static PlayerTools PlayerTools { get; private set; }
+
+        public static PlayerCommandQueue Commands { get; private set; }
+
+        public static EntityIds Entities { get; private set; }
+
         public World World { get; private set; } 
 
         private Layer entityLayer;
@@ -132,12 +138,14 @@ namespace Technolithic
             Penumbra.Initialize();
 
             GameplayCamera = new GameplayCamera(false);
-            entityLayer.Add(GameplayCamera);
+
+            Entities = new EntityIds();
+            Commands = new PlayerCommandQueue();
+            PlayerTools = new PlayerTools();
 
             if (string.IsNullOrEmpty(saveFileName))
             {
                 WorldManager = new WorldManager(null);
-                WorldManager.Begin();
 
                 AchievementManager = new AchievementManager(null);
                 TotalResourcesChart = new TotalResourcesChart();
@@ -214,9 +222,9 @@ namespace Technolithic
                 saveManager.Load();
 
                 OldSaveConverter.Convert(saveManager);
+                Entities.ContinueFrom(saveManager.Data.NextEntityId);
 
                 WorldManager = new WorldManager(saveManager.Data.WorldManagerSaveData);
-                WorldManager.Begin();
 
                 AchievementManager = new AchievementManager(saveManager.Data.UnlockedAchievements);
                 TotalResourcesChart = new TotalResourcesChart();
@@ -258,7 +266,7 @@ namespace Technolithic
                     waterChunk.Initialize(waterChunkSaveData.CurrentFishCount);
                 }
 
-                Dictionary<HutBuildingCmp, List<Guid>> hutAssignedCreaturesPairs = new Dictionary<HutBuildingCmp, List<Guid>>();
+                Dictionary<HutBuildingCmp, List<int>> hutAssignedCreaturesPairs = new Dictionary<HutBuildingCmp, List<int>>();
 
                 foreach (var buildingSaveData in saveManager.Data.BuildingSaveDatas)
                 {
@@ -288,6 +296,8 @@ namespace Technolithic
                     {
                         continue;
                     }
+
+                    RestoreEntityId(buildingEntity, buildingSaveData.EntityId);
 
                     ConstructionSiteCmp constructionSite = buildingEntity.GetConstructionSite();
                     if (constructionSite != null)
@@ -467,7 +477,7 @@ namespace Technolithic
                         case BuildingType.Hut:
                             {
                                 HutBuildingCmp hut = buildingCmp as HutBuildingCmp;
-                                hutAssignedCreaturesPairs.Add(hut, buildingSaveData.HutAssignedCreatures);
+                                hutAssignedCreaturesPairs.Add(hut, buildingSaveData.HutAssignedCreatureIds ?? new List<int>());
                             }
                             break;
                     }
@@ -477,9 +487,10 @@ namespace Technolithic
                     buildingCmp.Destruct = buildingSaveData.Destruct;
                 }
 
-                Dictionary<Guid, CreatureCmp> creaturesById = new Dictionary<Guid, CreatureCmp>();
+                // By the ids in the save, which link pets to owners and settlers to huts
+                Dictionary<int, CreatureCmp> creaturesById = new Dictionary<int, CreatureCmp>();
 
-                Dictionary<Guid, Guid> parentChildBinding = new Dictionary<Guid, Guid>();
+                Dictionary<int, int> parentChildBinding = new Dictionary<int, int>();
 
                 foreach (var creatureSaveData in saveManager.Data.CreatureSaveDatas)
                 {
@@ -492,17 +503,13 @@ namespace Technolithic
 
                                 Settler settlerEntity = SpawnSettler(creatureSaveData.X, creatureSaveData.Y, settlerInfo);
                                 SettlerCmp settlerCmp = settlerEntity.Get<SettlerCmp>();
-                                settlerCmp.Id = creatureSaveData.Id;
-                                if(settlerCmp.Id == Guid.Empty)
-                                {
-                                    settlerCmp.Id = Guid.NewGuid();
-                                }
+                                RestoreEntityId(settlerEntity, creatureSaveData.EntityId);
 
-                                creaturesById.Add(settlerCmp.Id, settlerCmp);
+                                creaturesById[creatureSaveData.EntityId] = settlerCmp;
 
-                                if(creatureSaveData.ChildId != Guid.Empty)
+                                if(creatureSaveData.ChildEntityId != 0)
                                 {
-                                    parentChildBinding.Add(settlerCmp.Id, creatureSaveData.ChildId);
+                                    parentChildBinding[creatureSaveData.EntityId] = creatureSaveData.ChildEntityId;
                                 }
 
                                 foreach (var foodItem in Engine.Instance.SettlerRation)
@@ -601,17 +608,13 @@ namespace Technolithic
                                 {
                                     animalCmp.Rename(creatureSaveData.Name);
                                 }
-                                animalCmp.Id = creatureSaveData.Id;
-                                if (animalCmp.Id == Guid.Empty)
-                                {
-                                    animalCmp.Id = Guid.NewGuid();
-                                }
+                                RestoreEntityId(animalCmp.Entity, creatureSaveData.EntityId);
 
-                                creaturesById.Add(animalCmp.Id, animalCmp);
+                                creaturesById[creatureSaveData.EntityId] = animalCmp;
 
-                                if (creatureSaveData.ChildId != Guid.Empty)
+                                if (creatureSaveData.ChildEntityId != 0)
                                 {
-                                    parentChildBinding.Add(animalCmp.Id, creatureSaveData.ChildId);
+                                    parentChildBinding[creatureSaveData.EntityId] = creatureSaveData.ChildEntityId;
                                 }
 
                                 animalCmp.CreatureStats.Hunger.CurrentValue = creatureSaveData.Hunger;
@@ -712,11 +715,11 @@ namespace Technolithic
 
                 foreach(var kvp in parentChildBinding)
                 {
-                    Guid parentId = kvp.Key;
-                    Guid childId = kvp.Value;
-
-                    CreatureCmp parentCreature = creaturesById[parentId];
-                    CreatureCmp childCreature = creaturesById[childId];
+                    if (creaturesById.TryGetValue(kvp.Key, out CreatureCmp parentCreature) == false
+                        || creaturesById.TryGetValue(kvp.Value, out CreatureCmp childCreature) == false)
+                    {
+                        continue;
+                    }
 
                     childCreature.Parent = parentCreature;
                     parentCreature.Child = childCreature;
@@ -726,15 +729,13 @@ namespace Technolithic
                 foreach (var kvp in hutAssignedCreaturesPairs)
                 {
                     HutBuildingCmp hut = kvp.Key;
-                    List<Guid> assignedCreaturesIds = kvp.Value;
+                    List<int> assignedCreaturesIds = kvp.Value;
                     
                     int slotIndex = 0;
                     foreach (var creatureId in assignedCreaturesIds)
                     {
-                        if (creatureId != Guid.Empty)
+                        if (creatureId != 0 && creaturesById.TryGetValue(creatureId, out CreatureCmp creature))
                         {
-                            CreatureCmp creature = creaturesById[creatureId];
-
                             hut.AssignCreature(creature, slotIndex);
                         }
 
@@ -755,6 +756,9 @@ namespace Technolithic
             WorldState.OnNextDayStartedCallback += SpawnBeeHivesIfThereIsNo;
 
             TradingSystem.Begin();
+
+            GameplayCamera.Awake();
+            GameplayCamera.Begin();
 
             UpdateLists();
 
@@ -938,135 +942,169 @@ namespace Technolithic
 
             if (!OnGameMenu)
             {
-                irrigationCanalFillTimer += Engine.GameDeltaTime;
+                UpdateFrame();
+            }
 
-                if(irrigationCanalFillTimer >= 0.5f)
+            // Commands run also while a main panel is open: panels like rations and labor priorities give them.
+            MInput.ForbidReads("simulation update");
+            Commands.ExecuteAll();
+
+            if (!OnGameMenu)
+            {
+                UpdateSimulation();
+            }
+
+            MInput.AllowReads();
+
+            Commands.RunFeedback();
+
+            if (!OnGameMenu && IsAutosaveTriggered)
+            {
+                IsAutosaveTriggered = false;
+
+                string worldSavesDirectory = Path.Combine(Engine.GetGameDirectory(), "Saves", WorldName);
+                if (Directory.Exists(worldSavesDirectory) == false)
                 {
-                    irrigationCanalFillTimer = 0;
+                    Directory.CreateDirectory(worldSavesDirectory);
+                }
 
-                    for (int i = irrigationCanalsToCheck.Count - 1; i >= 0; i--)
+                for (int i = 0; i < 1000; i++)
+                {
+                    if (File.Exists(Path.Combine(worldSavesDirectory, $"Auto {i}")) == false)
                     {
-                        Tile irrigationCanalTile = irrigationCanalsToCheck[i];
-
-                        foreach(var neighTile in irrigationCanalTile.GetNeighbourTiles())
-                        {
-                            if(neighTile.GroundTopType == GroundTopType.Water)
-                            {
-                                irrigationCanalTile.IrrigationStrength = IRRIGATION_CANAL_SOURCE_STRENGTH;
-                                break;
-                            }
-                            else if(neighTile.GroundTopType == GroundTopType.IrrigationCanalFull)
-                            {
-                                if(neighTile.IrrigationStrength > irrigationCanalTile.IrrigationStrength + 1)
-                                {
-                                    irrigationCanalTile.IrrigationStrength = neighTile.IrrigationStrength - 1;
-                                }
-                            }
-                        }
-
-                        bool isOnlyGreat = true;
-                        // Если канал один с большим числом, то делаем его пустым
-                        foreach(var neighTile in irrigationCanalTile.GetNeighbourTiles())
-                        {
-                            if(neighTile.GroundTopType == GroundTopType.Water)
-                            {
-                                isOnlyGreat = false;
-                                break;
-                            }
-                            else if(neighTile.IrrigationStrength >= irrigationCanalTile.IrrigationStrength)
-                            {
-                                isOnlyGreat = false;
-                                break;
-                            }
-                        }
-
-                        if(isOnlyGreat)
-                        {
-                            irrigationCanalTile.IrrigationStrength = 0;
-                        }
-
-                        if(irrigationCanalTile.IrrigationStrength > 0)
-                        {
-                            irrigationCanalTile.GroundTopType = GroundTopType.IrrigationCanalFull;
-
-                            foreach (var neighTile in irrigationCanalTile.GetNeighbourTiles())
-                            {
-                                if (neighTile.GroundTopType == GroundTopType.IrrigationCanalEmpty)
-                                {
-                                    if (irrigationCanalsToCheck.Contains(neighTile) == false)
-                                    {
-                                        irrigationCanalsToCheck.Add(neighTile);
-                                    }
-                                }
-                                else if (neighTile.GroundTopType == GroundTopType.IrrigationCanalFull)
-                                {
-                                    if (neighTile.IrrigationStrength < irrigationCanalTile.IrrigationStrength - 1)
-                                    {
-                                        if (irrigationCanalsToCheck.Contains(neighTile) == false)
-                                        {
-                                            irrigationCanalsToCheck.Add(neighTile);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        else
-                        {
-                            irrigationCanalTile.GroundTopType = GroundTopType.IrrigationCanalEmpty;
-
-                            foreach(var neighTile in irrigationCanalTile.GetNeighbourTiles())
-                            {
-                                if(neighTile.GroundTopType == GroundTopType.IrrigationCanalFull)
-                                {
-                                    if (irrigationCanalsToCheck.Contains(neighTile) == false)
-                                    {
-                                        irrigationCanalsToCheck.Add(neighTile);
-                                    }
-                                }
-                            }
-                        }
-
-                        irrigationCanalsToCheck.Remove(irrigationCanalTile);
+                        SaveGame("Auto " + i, true);
+                        break;
                     }
                 }
-                
-                UpdateMouseWorldPosition();
-                UpdateMouseTilePosition();
+            }
+        }
 
-                WorldState.Update();
-                WeatherSoundManager.Update();
-                ProblemIndicatorManager.Update();
-                StormManager.Update(WorldState.CurrentWeather, WorldState.CurrentSeason);
-                MessageManager.Update();
-                BuildingRangeRenderer.Update();
-                WorldManager.Update(WorldState.CurrentSeason);
-                EnergyManager.Update();
-                SmokeManager.Update();
-                WaterChunkManager.Update();
-                PrecipitationManager.Update();
+        // Once per frame: the player's input, tools and the view. Tools don't change the world, they queue commands.
+        private void UpdateFrame()
+        {
+            UpdateMouseWorldPosition();
+            UpdateMouseTilePosition();
 
-                base.Update();
+            PlayerTools.Update();
 
-                World.Update();
+            GameplayCamera.Update();
 
-                if(IsAutosaveTriggered)
+            World.UpdateVisibleChunks();
+        }
+
+        // Reads no input, so that it can later run several times per frame.
+        private void UpdateSimulation()
+        {
+            UpdateIrrigationCanals();
+
+            WorldState.Update();
+            WeatherSoundManager.Update();
+            ProblemIndicatorManager.Update();
+            StormManager.Update(WorldState.CurrentWeather, WorldState.CurrentSeason);
+            MessageManager.Update();
+            BuildingRangeRenderer.Update();
+            WorldManager.Update(WorldState.CurrentSeason);
+            EnergyManager.Update();
+            SmokeManager.Update();
+            WaterChunkManager.Update();
+            PrecipitationManager.Update();
+
+            base.Update();
+
+            World.Update();
+        }
+
+        private void UpdateIrrigationCanals()
+        {
+            irrigationCanalFillTimer += Engine.GameDeltaTime;
+
+            if(irrigationCanalFillTimer >= 0.5f)
+            {
+                irrigationCanalFillTimer = 0;
+
+                for (int i = irrigationCanalsToCheck.Count - 1; i >= 0; i--)
                 {
-                    IsAutosaveTriggered = false;
+                    Tile irrigationCanalTile = irrigationCanalsToCheck[i];
 
-                    string worldSavesDirectory = Path.Combine(Engine.GetGameDirectory(), "Saves", WorldName);
-                    if (Directory.Exists(worldSavesDirectory) == false)
+                    foreach(var neighTile in irrigationCanalTile.GetNeighbourTiles())
                     {
-                        Directory.CreateDirectory(worldSavesDirectory);
+                        if(neighTile.GroundTopType == GroundTopType.Water)
+                        {
+                            irrigationCanalTile.IrrigationStrength = IRRIGATION_CANAL_SOURCE_STRENGTH;
+                            break;
+                        }
+                        else if(neighTile.GroundTopType == GroundTopType.IrrigationCanalFull)
+                        {
+                            if(neighTile.IrrigationStrength > irrigationCanalTile.IrrigationStrength + 1)
+                            {
+                                irrigationCanalTile.IrrigationStrength = neighTile.IrrigationStrength - 1;
+                            }
+                        }
                     }
 
-                    for (int i = 0; i < 1000; i++)
+                    bool isOnlyGreat = true;
+                    // Если канал один с большим числом, то делаем его пустым
+                    foreach(var neighTile in irrigationCanalTile.GetNeighbourTiles())
                     {
-                        if (File.Exists(Path.Combine(worldSavesDirectory, $"Auto {i}")) == false)
+                        if(neighTile.GroundTopType == GroundTopType.Water)
                         {
-                            SaveGame("Auto " + i, true);
+                            isOnlyGreat = false;
+                            break;
+                        }
+                        else if(neighTile.IrrigationStrength >= irrigationCanalTile.IrrigationStrength)
+                        {
+                            isOnlyGreat = false;
                             break;
                         }
                     }
+
+                    if(isOnlyGreat)
+                    {
+                        irrigationCanalTile.IrrigationStrength = 0;
+                    }
+
+                    if(irrigationCanalTile.IrrigationStrength > 0)
+                    {
+                        irrigationCanalTile.GroundTopType = GroundTopType.IrrigationCanalFull;
+
+                        foreach (var neighTile in irrigationCanalTile.GetNeighbourTiles())
+                        {
+                            if (neighTile.GroundTopType == GroundTopType.IrrigationCanalEmpty)
+                            {
+                                if (irrigationCanalsToCheck.Contains(neighTile) == false)
+                                {
+                                    irrigationCanalsToCheck.Add(neighTile);
+                                }
+                            }
+                            else if (neighTile.GroundTopType == GroundTopType.IrrigationCanalFull)
+                            {
+                                if (neighTile.IrrigationStrength < irrigationCanalTile.IrrigationStrength - 1)
+                                {
+                                    if (irrigationCanalsToCheck.Contains(neighTile) == false)
+                                    {
+                                        irrigationCanalsToCheck.Add(neighTile);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    else
+                    {
+                        irrigationCanalTile.GroundTopType = GroundTopType.IrrigationCanalEmpty;
+
+                        foreach(var neighTile in irrigationCanalTile.GetNeighbourTiles())
+                        {
+                            if(neighTile.GroundTopType == GroundTopType.IrrigationCanalFull)
+                            {
+                                if (irrigationCanalsToCheck.Contains(neighTile) == false)
+                                {
+                                    irrigationCanalsToCheck.Add(neighTile);
+                                }
+                            }
+                        }
+                    }
+
+                    irrigationCanalsToCheck.Remove(irrigationCanalTile);
                 }
             }
         }
@@ -1198,6 +1236,8 @@ namespace Technolithic
 
             WorldManager.Render();
 
+            PlayerTools.Render();
+
             EnergyManager.Render();
 
             MessageManager.Render();
@@ -1236,6 +1276,7 @@ namespace Technolithic
 
         public void AddEntity(Entity entity)
         {
+            Entities.Register(entity);
             entityLayer.Add(entity);
         }
 
@@ -1251,7 +1292,17 @@ namespace Technolithic
         public void AddEntity(Entity entity, Tile tile)
         {
             tile.Entity = entity;
+            Entities.Register(entity);
             entityLayer.Add(entity);
+        }
+
+        // A save made by a broken game could repeat an id: the entity keeps a new one, links to the old one are lost.
+        private static void RestoreEntityId(Entity entity, int savedId)
+        {
+            if (savedId != 0 && Entities.Restore(entity, savedId) == false)
+            {
+                Program.WriteWarningLog($"Entity id {savedId} from the save is already taken, {entity.Id} is used instead");
+            }
         }
 
         private void UpdateMouseWorldPosition()
@@ -1288,6 +1339,7 @@ namespace Technolithic
             settler.Position.X = x * Engine.TILE_SIZE;
             settler.Position.Y = y * Engine.TILE_SIZE;
             WorldManager.AddCreature(settler.Get<SettlerCmp>());
+            Entities.Register(settler);
             CreatureLayer.Add(settler);
 
             if (foodRationFilters != null)
@@ -1308,6 +1360,7 @@ namespace Technolithic
             Entity animal = animalTemplate.CreateEntity(tileX, tileY, daysUntilAging);
 
             WorldManager.AddCreature(animal.Get<AnimalCmp>());
+            Entities.Register(animal);
             CreatureLayer.Add(animal);
 
             return animal.Get<AnimalCmp>();
@@ -1379,6 +1432,7 @@ namespace Technolithic
             saveManager.Data.ProgressTreeSaveData = ProgressTree.GetSaveData();
             saveManager.Data.WorldSize = WorldSize;
             saveManager.Data.NomadsManagerSaveData = NomadsManager.GetSaveData();
+            saveManager.Data.NextEntityId = Entities.NextId;
 
             saveManager.Data.IrrigationCanalsToCheck = new List<Point>();
             foreach (var tile in irrigationCanalsToCheck)

@@ -46,7 +46,7 @@ namespace Technolithic
                 .Select(x => x.Get<SettlerCmp>())
                 .Where(x => x.IsDead == false)
                 .OrderBy(x => x.Name)
-                .ThenBy(x => x.Id))
+                .ThenBy(x => x.Entity.Id))
             {
                 MNode element;
 
@@ -114,12 +114,15 @@ namespace Technolithic
         {
             CreatureCmp creature = ((CreatureButton)buttonScript.ParentNode).Creature;
 
-            currentHut.AssignCreature(creature, slotIndex);
+            HutBuildingCmp hut = currentHut;
 
-            UpdateElements();
+            GameplayScene.Commands.Enqueue(new AssignToHutCommand(hut.Entity.Id, creature.Entity.Id, slotIndex), () =>
+            {
+                UpdateElements();
 
-            GameplayScene.UIRootNodeScript.ParentNode.GetChildByName("Hut")
-                .GetComponent<HutUIScript>().UpdateView(currentHut);
+                GameplayScene.UIRootNodeScript.ParentNode.GetChildByName("Hut")
+                    .GetComponent<HutUIScript>().UpdateView(hut);
+            });
         }
 
     }

@@ -36,8 +36,6 @@ namespace Technolithic
 
     public abstract class CreatureCmp : Component
     {
-        public Guid Id { get; set; }
-
         public string Name => CustomName ?? defaultName;
         public string CustomName { get; private set; }
         public bool HasCustomName => CustomName != null;
@@ -113,8 +111,6 @@ namespace Technolithic
 
         public CreatureCmp(MyTexture bodyTexture, MyTexture hairTexture, string name, CreatureStats stats, float moveSpeed, CreatureType creatureType) : base(true, true)
         {
-            Id = Guid.NewGuid();
-
             defaultName = name;
             CreatureStats = stats;
             Speed = moveSpeed;
@@ -754,6 +750,8 @@ namespace Technolithic
         public virtual CreatureSaveData GetSaveData()
         {
             CreatureSaveData creatureSaveData = new CreatureSaveData();
+            creatureSaveData.EntityId = Entity.Id;
+            creatureSaveData.ChildEntityId = Child?.Entity.Id ?? 0;
 
             creatureSaveData.Tools = new List<Tuple<int, int, float>>();
 

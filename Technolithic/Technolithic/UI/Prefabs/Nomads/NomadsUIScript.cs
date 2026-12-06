@@ -208,16 +208,15 @@ namespace Technolithic
 
         private void Cancel(bool value, ButtonScript script)
         {
-            GameplayScene.Instance.NomadsManager.Reset();
-            
-            Close();
+            GameplayScene.Commands.Enqueue(new DeclineNomadsCommand(),
+                () => GameplayScene.Instance.AchievementManager.UnlockAchievement(AchievementId.DENIED));
 
-            GameplayScene.Instance.AchievementManager.UnlockAchievement(AchievementId.DENIED);
+            Close();
         }
 
         private void Accept(bool value, ButtonScript script)
         {
-            GameplayScene.Instance.NomadsManager.Spawn();
+            GameplayScene.Commands.Enqueue(new AcceptNomadsCommand());
 
             Close();
         }

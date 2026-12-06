@@ -24,6 +24,7 @@ namespace Technolithic
         private Dictionary<AttributeType, RichTextUI> attributesTexts = new Dictionary<AttributeType, RichTextUI>();
 
         private MyText informationText;
+        private RichTextUI speciesText;
 
         private ListViewUIScript statsListView;
 
@@ -112,9 +113,9 @@ namespace Technolithic
 
             uiLabel.Text = $"{creature.Name}";
 
-            if (creature.CreatureType == CreatureType.Animal)
+            if (creature is AnimalCmp animalCreature)
             {
-                uiLabel.Text = (creature as AnimalCmp).AnimalTemplate.GetNameWithAgeAndSex();
+                uiLabel.Text = animalCreature.HasCustomName ? animalCreature.CustomName : animalCreature.AnimalTemplate.GetNameWithAgeAndSex();
             }
 
             UpdateStatsListView(creature);
@@ -238,6 +239,17 @@ namespace Technolithic
         private void UpdateStatsListView(CreatureCmp creature)
         {
             statsListView.Clear();
+
+            // A named animal has its name in the label, which leaves no room for the species, so it goes first in the list
+            if (creature is AnimalCmp animal && animal.HasCustomName)
+            {
+                speciesText ??= new RichTextUI(ParentNode.Scene);
+                speciesText.Text = animal.AnimalTemplate.GetNameWithAgeAndSex();
+                speciesText.Width = speciesText.TextWidth;
+                speciesText.Height = speciesText.TextHeight;
+
+                statsListView.AddItem(speciesText);
+            }
 
             foreach (var attribute in creature.CreatureStats.Attribures)
             {

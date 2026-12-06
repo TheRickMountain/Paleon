@@ -12,7 +12,9 @@ namespace Technolithic
 
         public CreatureUI(Scene scene) : base(scene, "Creature", Color.White)
         {
-            ListViewUI statsListView = new ListViewUI(scene, 250, 32, 8, 1, false, false);
+            Height = 437;
+
+            ListViewUI statsListView = new ListViewUI(scene, 250, 32, 9, 1, false, false);
             statsListView.Name = "StatsListView";
             statsListView.X = 8;
             statsListView.Y = 8 + 32;

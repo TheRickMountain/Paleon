@@ -202,6 +202,14 @@ namespace Technolithic
 
             WallsToTileLayerMigration.Apply(saveManager.Data, GetWallId);
             FarmlandMigration.Apply(saveManager.Data, IsCrop, IsAllowedOnFarmland);
+            CustomAnimalNameMigration.Apply(saveManager.Data, GetSpeciesNames);
+        }
+
+        private static IEnumerable<string> GetSpeciesNames(string animalTemplateName)
+        {
+            AnimalTemplate template = AnimalTemplateDatabase.GetAnimalTemplateByName(animalTemplateName);
+
+            return template == null ? Enumerable.Empty<string>() : Localization.GetAllTranslations(template.NameKey);
         }
 
         private static bool IsCrop(string templateName)

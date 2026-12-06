@@ -95,6 +95,15 @@ namespace Technolithic
             Debug.WriteLine($"Loaded localization for language: {languageCode}");
         }
 
+        public static IEnumerable<string> GetAllTranslations(string key)
+        {
+            foreach (var language in languageKeyValuePair.Values)
+            {
+                if (language.TryGetValue(key, out string text))
+                    yield return text;
+            }
+        }
+
         public static string GetLanguageName(string language)
         {
             if(languageKeyValuePair.ContainsKey(language))

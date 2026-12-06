@@ -52,16 +52,19 @@ namespace Technolithic
             cancelButton.Y = startY;
         }
 
+        // An animal with an empty name gets its species name back; a settler always keeps a name
+        private bool CanResetName => selectedCreature.CreatureType == CreatureType.Animal;
+
         public void Open(CreatureCmp creature)
         {
             selectedCreature = creature;
 
-            textInput.GetComponent<MTextInputScript>().CurrentText = creature.Name;
+            textInput.GetComponent<MTextInputScript>().CurrentText = CanResetName ? creature.CustomName ?? "" : creature.Name;
         }
 
         private void OnTextInputCurrentTextChanged(string text)
         {
-            if (string.IsNullOrEmpty(text))
+            if (string.IsNullOrWhiteSpace(text) && CanResetName == false)
             {
                 acceptButton.ButtonScript.IsDisabled = true;
             }
@@ -75,7 +78,7 @@ namespace Technolithic
 
         private void OnAcceptButtonPressed(bool value, ButtonScript buttonScript)
         {
-            selectedCreature.Name = textInput.GetComponent<MTextInputScript>().CurrentText;
+            selectedCreature.Rename(textInput.GetComponent<MTextInputScript>().CurrentText);
 
             GameplayScene.UIRootNodeScript.CloseAll();
 

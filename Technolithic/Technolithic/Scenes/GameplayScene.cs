@@ -596,7 +596,10 @@ namespace Technolithic
                             {
                                 AnimalTemplate animalTemplate = AnimalTemplateDatabase.GetAnimalTemplateByName(creatureSaveData.AnimalTemplateName);
                                 AnimalCmp animalCmp = SpawnAnimal(creatureSaveData.X, creatureSaveData.Y, animalTemplate, creatureSaveData.DaysUntilAging);
-                                animalCmp.Name = creatureSaveData.Name;
+                                if (creatureSaveData.HasCustomName == true)
+                                {
+                                    animalCmp.Rename(creatureSaveData.Name);
+                                }
                                 animalCmp.Id = creatureSaveData.Id;
                                 if (animalCmp.Id == Guid.Empty)
                                 {

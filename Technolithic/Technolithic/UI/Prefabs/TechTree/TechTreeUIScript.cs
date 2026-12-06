@@ -622,18 +622,11 @@ namespace Technolithic
         {
             Technology technology = nodeTechPair[buttonScript.ParentNode];
 
-            ProgressTree progressTree = GameplayScene.Instance.ProgressTree;
-
-            if (progressTree.CurrentExp >= technology.RequiredXP && progressTree.TechnologiesStates[technology] == TechnologyState.ReadyToUnlock)
+            GameplayScene.Commands.Enqueue(new UnlockTechnologyCommand(technology), () =>
             {
-                if (progressTree.TechnologiesStates[technology] == TechnologyState.Unlocked)
-                    return;
-
-                progressTree.UnlockTechnology(technology);
-
                 UpdateProgressPointsText();
                 UpdateNodes();
-            }
+            });
         }
 
         public void Close(bool value, ButtonScript buttonScript)

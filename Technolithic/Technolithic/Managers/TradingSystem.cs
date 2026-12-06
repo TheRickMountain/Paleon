@@ -155,40 +155,20 @@ namespace Technolithic
             }
         }
 
-        public void Trade()
+        // The deal in the baskets as a command; the baskets are emptied, the trader keeps what wasn't bought.
+        public TradeCommand TakeTrade()
         {
-            foreach (var kvp in ToSellItems)
-            {
-                ITradable tradable = kvp.Key;
+            TradeCommand trade = new TradeCommand(activeTradingPost,
+                new Dictionary<ITradable, int>(ToBuyItems), new Dictionary<ITradable, int>(ToSellItems));
 
-                if (tradable is Item)
-                {
-                    Item item = (Item)tradable;
+            ToSellItems.Clear();
+            ToBuyItems.Clear();
 
-                    int weightToSell = kvp.Value;
+            return trade;
+        }
 
-                    foreach (var storage in GameplayScene.WorldManager.StorageManager.Storages)
-                    {
-                        int availableWeight = storage.Inventory.GetAvailableItemCount(item);
-                        if (availableWeight <= 0)
-                            continue;
-
-                        if (weightToSell <= availableWeight)
-                        {
-                            storage.Inventory.PopItem(item, weightToSell);
-                            break;
-                        }
-                        else
-                        {
-                            storage.Inventory.PopItem(item, availableWeight);
-                            weightToSell -= availableWeight;
-                        }
-                    }
-                }
-            }
-
-            // Achievement
-
+        public static void UnlockTradeAchievements(IReadOnlyDictionary<ITradable, int> sold)
+        {
             List<Item> itemsRequiredToAchievement = new List<Item>()
             {
                 ItemDatabase.GetItemByName("flatbread"),
@@ -198,42 +178,10 @@ namespace Technolithic
                 ItemDatabase.GetItemByName("honeycomb")
             };
 
-            if(itemsRequiredToAchievement.All(key => ToSellItems.ContainsKey(key) && ToSellItems[key] >= 10))
+            if(itemsRequiredToAchievement.All(key => sold.ContainsKey(key) && sold[key] >= 10))
             {
                 GameplayScene.Instance.AchievementManager.UnlockAchievement(AchievementId.HOMEMADE_PRODUCTION);
             }
-
-            // Achievement
-
-            ToSellItems.Clear();
-
-            Tile traderCurrentTile = activeTradingPost.GetReachableTile();
-
-            foreach (var kvp in ToBuyItems)
-            {
-                ITradable tradable = kvp.Key;
-                int tradableAmount = kvp.Value;
-
-                if (tradable is Item)
-                {
-                    Item item = (Item) tradable;
-
-                    GameplayScene.Instance.World.TileItems.Drop(traderCurrentTile, item, tradableAmount);
-                }
-                else if(tradable is AnimalTemplate)
-                {
-                    for (int i = 0; i < tradableAmount; i++)
-                    {
-                        AnimalTemplate animalTemplate = (AnimalTemplate)tradable;
-
-                        GameplayScene.Instance.SpawnAnimal(traderCurrentTile.X, traderCurrentTile.Y, animalTemplate, animalTemplate.DaysUntilAging);
-                    }
-                }
-            }
-
-            activeTradingPost.SetAssortment(TraderItems);
-
-            ToBuyItems.Clear();
         }
 
         public bool CanCompleteTrade()

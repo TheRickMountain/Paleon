@@ -246,7 +246,9 @@ namespace Technolithic
 
         private void Accept(bool value, ButtonScript script)
         {
-            tradingSystem.Trade();
+            TradeCommand trade = tradingSystem.TakeTrade();
+
+            GameplayScene.Commands.Enqueue(trade, () => TradingSystem.UnlockTradeAchievements(trade.ToSell));
 
             UpdateTraderAndToBuyItems();
             UpdateStockAndToSellItems();

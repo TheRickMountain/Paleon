@@ -61,7 +61,7 @@ namespace Technolithic
                 buttonsAmount++;
             }
 
-            foreach(var selectableCmp in GameplayScene.WorldManager.GetCreature((int)GameplayScene.MouseWorldPosition.X, (int)GameplayScene.MouseWorldPosition.Y))
+            foreach(var selectableCmp in GameplayScene.PlayerTools.GetCreature((int)GameplayScene.MouseWorldPosition.X, (int)GameplayScene.MouseWorldPosition.Y))
             {
                 if(selectableCmp.SelectableType == SelectableType.Animal)
                 {
@@ -93,21 +93,21 @@ namespace Technolithic
 
         private void OnMoveToButtonPressed(bool value, ButtonScript buttonScript)
         {
-            GameplayScene.WorldManager.MoveSelectedSettlersToTile(targetTile);
+            GameplayScene.PlayerTools.MoveSelectedSettlersToTile(targetTile);
 
             GameplayScene.UIRootNodeScript.CloseUnitCommandUI();
         }
 
         private void OnDisbandButtonPressed(bool value, ButtonScript buttonScript)
         {
-            GameplayScene.WorldManager.DisbandSelectedSettlers();
+            GameplayScene.PlayerTools.DisbandSelectedSettlers();
 
             GameplayScene.UIRootNodeScript.CloseUnitCommandUI();
         }
 
         private void OnAttackButtonPressed(bool value, ButtonScript buttonScript)
         {
-            GameplayScene.WorldManager.AttackCreatureWithSelectedSettlers(targetAnimal);
+            GameplayScene.PlayerTools.AttackCreatureWithSelectedSettlers(targetAnimal);
 
             GameplayScene.UIRootNodeScript.CloseUnitCommandUI();
         }

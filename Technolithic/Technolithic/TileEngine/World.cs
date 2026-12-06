@@ -412,6 +412,11 @@ namespace Technolithic
 
         public void Update()
         {
+            TileItems.RemoveEmptyPiles();
+        }
+
+        public void UpdateVisibleChunks()
+        {
             Rectangle viewport = RenderManager.MainCamera.GetViewport();
 
             int xCamPoint = viewport.X / (Engine.TILE_SIZE * TileMap.CHUNK_SIZE);
@@ -427,8 +432,6 @@ namespace Technolithic
             tileMapCamMin.Y = Math.Max(0, yCamPoint);
             tileMapCamMax.X = Math.Min(xViewPort + 1, chunkColumns);
             tileMapCamMax.Y = Math.Min(yViewPort + 1, chunkRows);
-
-            TileItems.RemoveEmptyPiles();
         }
 
         private void CreateTiles()

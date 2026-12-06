@@ -56,6 +56,8 @@ namespace Technolithic
 
         public static WorldManager WorldManager { get; private set; }
 
+        public static PlayerTools PlayerTools { get; private set; }
+
         public World World { get; private set; } 
 
         private Layer entityLayer;
@@ -132,12 +134,12 @@ namespace Technolithic
             Penumbra.Initialize();
 
             GameplayCamera = new GameplayCamera(false);
-            entityLayer.Add(GameplayCamera);
+
+            PlayerTools = new PlayerTools();
 
             if (string.IsNullOrEmpty(saveFileName))
             {
                 WorldManager = new WorldManager(null);
-                WorldManager.Begin();
 
                 AchievementManager = new AchievementManager(null);
                 TotalResourcesChart = new TotalResourcesChart();
@@ -216,7 +218,6 @@ namespace Technolithic
                 OldSaveConverter.Convert(saveManager);
 
                 WorldManager = new WorldManager(saveManager.Data.WorldManagerSaveData);
-                WorldManager.Begin();
 
                 AchievementManager = new AchievementManager(saveManager.Data.UnlockedAchievements);
                 TotalResourcesChart = new TotalResourcesChart();
@@ -756,6 +757,9 @@ namespace Technolithic
 
             TradingSystem.Begin();
 
+            GameplayCamera.Awake();
+            GameplayCamera.Begin();
+
             UpdateLists();
 
             WeatherSoundManager.Begin();
@@ -938,116 +942,11 @@ namespace Technolithic
 
             if (!OnGameMenu)
             {
-                irrigationCanalFillTimer += Engine.GameDeltaTime;
+                UpdateFrame();
 
-                if(irrigationCanalFillTimer >= 0.5f)
-                {
-                    irrigationCanalFillTimer = 0;
-
-                    for (int i = irrigationCanalsToCheck.Count - 1; i >= 0; i--)
-                    {
-                        Tile irrigationCanalTile = irrigationCanalsToCheck[i];
-
-                        foreach(var neighTile in irrigationCanalTile.GetNeighbourTiles())
-                        {
-                            if(neighTile.GroundTopType == GroundTopType.Water)
-                            {
-                                irrigationCanalTile.IrrigationStrength = IRRIGATION_CANAL_SOURCE_STRENGTH;
-                                break;
-                            }
-                            else if(neighTile.GroundTopType == GroundTopType.IrrigationCanalFull)
-                            {
-                                if(neighTile.IrrigationStrength > irrigationCanalTile.IrrigationStrength + 1)
-                                {
-                                    irrigationCanalTile.IrrigationStrength = neighTile.IrrigationStrength - 1;
-                                }
-                            }
-                        }
-
-                        bool isOnlyGreat = true;
-                        // Если канал один с большим числом, то делаем его пустым
-                        foreach(var neighTile in irrigationCanalTile.GetNeighbourTiles())
-                        {
-                            if(neighTile.GroundTopType == GroundTopType.Water)
-                            {
-                                isOnlyGreat = false;
-                                break;
-                            }
-                            else if(neighTile.IrrigationStrength >= irrigationCanalTile.IrrigationStrength)
-                            {
-                                isOnlyGreat = false;
-                                break;
-                            }
-                        }
-
-                        if(isOnlyGreat)
-                        {
-                            irrigationCanalTile.IrrigationStrength = 0;
-                        }
-
-                        if(irrigationCanalTile.IrrigationStrength > 0)
-                        {
-                            irrigationCanalTile.GroundTopType = GroundTopType.IrrigationCanalFull;
-
-                            foreach (var neighTile in irrigationCanalTile.GetNeighbourTiles())
-                            {
-                                if (neighTile.GroundTopType == GroundTopType.IrrigationCanalEmpty)
-                                {
-                                    if (irrigationCanalsToCheck.Contains(neighTile) == false)
-                                    {
-                                        irrigationCanalsToCheck.Add(neighTile);
-                                    }
-                                }
-                                else if (neighTile.GroundTopType == GroundTopType.IrrigationCanalFull)
-                                {
-                                    if (neighTile.IrrigationStrength < irrigationCanalTile.IrrigationStrength - 1)
-                                    {
-                                        if (irrigationCanalsToCheck.Contains(neighTile) == false)
-                                        {
-                                            irrigationCanalsToCheck.Add(neighTile);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        else
-                        {
-                            irrigationCanalTile.GroundTopType = GroundTopType.IrrigationCanalEmpty;
-
-                            foreach(var neighTile in irrigationCanalTile.GetNeighbourTiles())
-                            {
-                                if(neighTile.GroundTopType == GroundTopType.IrrigationCanalFull)
-                                {
-                                    if (irrigationCanalsToCheck.Contains(neighTile) == false)
-                                    {
-                                        irrigationCanalsToCheck.Add(neighTile);
-                                    }
-                                }
-                            }
-                        }
-
-                        irrigationCanalsToCheck.Remove(irrigationCanalTile);
-                    }
-                }
-                
-                UpdateMouseWorldPosition();
-                UpdateMouseTilePosition();
-
-                WorldState.Update();
-                WeatherSoundManager.Update();
-                ProblemIndicatorManager.Update();
-                StormManager.Update(WorldState.CurrentWeather, WorldState.CurrentSeason);
-                MessageManager.Update();
-                BuildingRangeRenderer.Update();
-                WorldManager.Update(WorldState.CurrentSeason);
-                EnergyManager.Update();
-                SmokeManager.Update();
-                WaterChunkManager.Update();
-                PrecipitationManager.Update();
-
-                base.Update();
-
-                World.Update();
+                MInput.ForbidReads("simulation update");
+                UpdateSimulation();
+                MInput.AllowReads();
 
                 if(IsAutosaveTriggered)
                 {
@@ -1067,6 +966,136 @@ namespace Technolithic
                             break;
                         }
                     }
+                }
+            }
+        }
+
+        // Once per frame: the player's input, tools and the view.
+        private void UpdateFrame()
+        {
+            UpdateMouseWorldPosition();
+            UpdateMouseTilePosition();
+
+            PlayerTools.Update();
+
+            GameplayCamera.Update();
+
+            World.UpdateVisibleChunks();
+        }
+
+        // Reads no input, so that it can later run several times per frame.
+        private void UpdateSimulation()
+        {
+            UpdateIrrigationCanals();
+
+            WorldState.Update();
+            WeatherSoundManager.Update();
+            ProblemIndicatorManager.Update();
+            StormManager.Update(WorldState.CurrentWeather, WorldState.CurrentSeason);
+            MessageManager.Update();
+            BuildingRangeRenderer.Update();
+            WorldManager.Update(WorldState.CurrentSeason);
+            EnergyManager.Update();
+            SmokeManager.Update();
+            WaterChunkManager.Update();
+            PrecipitationManager.Update();
+
+            base.Update();
+
+            World.Update();
+        }
+
+        private void UpdateIrrigationCanals()
+        {
+            irrigationCanalFillTimer += Engine.GameDeltaTime;
+
+            if(irrigationCanalFillTimer >= 0.5f)
+            {
+                irrigationCanalFillTimer = 0;
+
+                for (int i = irrigationCanalsToCheck.Count - 1; i >= 0; i--)
+                {
+                    Tile irrigationCanalTile = irrigationCanalsToCheck[i];
+
+                    foreach(var neighTile in irrigationCanalTile.GetNeighbourTiles())
+                    {
+                        if(neighTile.GroundTopType == GroundTopType.Water)
+                        {
+                            irrigationCanalTile.IrrigationStrength = IRRIGATION_CANAL_SOURCE_STRENGTH;
+                            break;
+                        }
+                        else if(neighTile.GroundTopType == GroundTopType.IrrigationCanalFull)
+                        {
+                            if(neighTile.IrrigationStrength > irrigationCanalTile.IrrigationStrength + 1)
+                            {
+                                irrigationCanalTile.IrrigationStrength = neighTile.IrrigationStrength - 1;
+                            }
+                        }
+                    }
+
+                    bool isOnlyGreat = true;
+                    // Если канал один с большим числом, то делаем его пустым
+                    foreach(var neighTile in irrigationCanalTile.GetNeighbourTiles())
+                    {
+                        if(neighTile.GroundTopType == GroundTopType.Water)
+                        {
+                            isOnlyGreat = false;
+                            break;
+                        }
+                        else if(neighTile.IrrigationStrength >= irrigationCanalTile.IrrigationStrength)
+                        {
+                            isOnlyGreat = false;
+                            break;
+                        }
+                    }
+
+                    if(isOnlyGreat)
+                    {
+                        irrigationCanalTile.IrrigationStrength = 0;
+                    }
+
+                    if(irrigationCanalTile.IrrigationStrength > 0)
+                    {
+                        irrigationCanalTile.GroundTopType = GroundTopType.IrrigationCanalFull;
+
+                        foreach (var neighTile in irrigationCanalTile.GetNeighbourTiles())
+                        {
+                            if (neighTile.GroundTopType == GroundTopType.IrrigationCanalEmpty)
+                            {
+                                if (irrigationCanalsToCheck.Contains(neighTile) == false)
+                                {
+                                    irrigationCanalsToCheck.Add(neighTile);
+                                }
+                            }
+                            else if (neighTile.GroundTopType == GroundTopType.IrrigationCanalFull)
+                            {
+                                if (neighTile.IrrigationStrength < irrigationCanalTile.IrrigationStrength - 1)
+                                {
+                                    if (irrigationCanalsToCheck.Contains(neighTile) == false)
+                                    {
+                                        irrigationCanalsToCheck.Add(neighTile);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    else
+                    {
+                        irrigationCanalTile.GroundTopType = GroundTopType.IrrigationCanalEmpty;
+
+                        foreach(var neighTile in irrigationCanalTile.GetNeighbourTiles())
+                        {
+                            if(neighTile.GroundTopType == GroundTopType.IrrigationCanalFull)
+                            {
+                                if (irrigationCanalsToCheck.Contains(neighTile) == false)
+                                {
+                                    irrigationCanalsToCheck.Add(neighTile);
+                                }
+                            }
+                        }
+                    }
+
+                    irrigationCanalsToCheck.Remove(irrigationCanalTile);
                 }
             }
         }
@@ -1197,6 +1226,8 @@ namespace Technolithic
             creatureNameRenderer.Render();
 
             WorldManager.Render();
+
+            PlayerTools.Render();
 
             EnergyManager.Render();
 

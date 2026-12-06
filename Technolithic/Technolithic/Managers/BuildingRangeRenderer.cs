@@ -21,9 +21,9 @@ namespace Technolithic
         {
             tiles.Clear();
 
-            WorldManager worldManager = GameplayScene.WorldManager;
+            PlayerTools playerTools = GameplayScene.PlayerTools;
 
-            Entity selectedEntity = worldManager.GetSelectedEntity();
+            Entity selectedEntity = playerTools.GetSelectedEntity();
             if (selectedEntity != null)
             {
                 if (selectedEntity.IsRemoved)
@@ -44,22 +44,22 @@ namespace Technolithic
             }
             else
             {
-                if (worldManager.CurrentAction != MyAction.Build)
+                if (playerTools.CurrentAction != MyAction.Build)
                     return;
 
-                if (worldManager.CurrentBuildingTemplate == null)
+                if (playerTools.CurrentBuildingTemplate == null)
                     return;
 
-                if (worldManager.CurrentBuildingTemplate.Range <= 0)
+                if (playerTools.CurrentBuildingTemplate.Range <= 0)
                     return;
 
-                Tile buildingTemplateTile = worldManager.GetBoundedBuildingTemplateTile();
-                var tilesCoveredByBuildingTemplate = worldManager.GetTilesCoveredByBuildingTemplate(buildingTemplateTile);
+                Tile buildingTemplateTile = playerTools.GetBoundedBuildingTemplateTile();
+                var tilesCoveredByBuildingTemplate = playerTools.GetTilesCoveredByBuildingTemplate(buildingTemplateTile);
 
                 foreach (var centerTile in tilesCoveredByBuildingTemplate)
                 {
                     _tilesInRadius.Clear();
-                    centerTile.World.TryGetTilesInRadius(centerTile.X, centerTile.Y, worldManager.CurrentBuildingTemplate.Range,
+                    centerTile.World.TryGetTilesInRadius(centerTile.X, centerTile.Y, playerTools.CurrentBuildingTemplate.Range,
                         _tilesInRadius);
 
                     foreach (var checkTile in _tilesInRadius)

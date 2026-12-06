@@ -222,8 +222,8 @@ namespace Technolithic
 
         public void OnCopySettingsButtonPressedCallback(bool value, ButtonScript buttonScript)
         {
-            GameplayScene.WorldManager.BuildingSaveDataForCopy = selectedBuilding.GetSaveData();
-            GameplayScene.WorldManager.SetMyAction(MyAction.CopySettings, ResourceManager.CopyIcon);
+            GameplayScene.PlayerTools.BuildingSaveDataForCopy = selectedBuilding.GetSaveData();
+            GameplayScene.PlayerTools.SetMyAction(MyAction.CopySettings, ResourceManager.CopyIcon);
         }
 
         public void OnMineButtonPressedCallback(bool value, ButtonScript buttonScript)

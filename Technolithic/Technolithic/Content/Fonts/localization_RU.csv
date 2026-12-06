@@ -199,6 +199,7 @@ durability,Прочность
 duration_x_hours,Продолжительность: {0:0.0} часов
 duration_x_minutes,Продолжительность: {0} минут
 edge_scrolling_camera,Прокрутка камеры по краю экрана
+show_creature_names,Показывать имена существ
 effects,Эффекты
 efficiency,Эффективность
 enable_all,Разрешить все

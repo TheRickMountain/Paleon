@@ -111,14 +111,7 @@ namespace Technolithic
                 return -1;
             else
             {
-                if(entityB.GetHashCode() > GetHashCode())
-                {
-                    return 1;
-                }
-                else
-                {
-                    return -1;
-                }
+                return Id.CompareTo(entityB.Id);
             }
         }
     }

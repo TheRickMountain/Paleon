@@ -29,7 +29,8 @@ namespace Technolithic
         public static int HalfWidth { get; private set; }
         public static int HalfHeight { get; private set; }
 
-        public static float GameDeltaTime { get; private set; }
+        // Game time of the current update: 1/60 inside a simulation tick, the game time of the whole frame outside ticks.
+        public static float GameDeltaTime { get; internal set; }
         public static float DeltaTime { get; private set; }
         public static GameTime GameTime { get; private set; }
 

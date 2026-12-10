@@ -21,7 +21,7 @@ namespace Technolithic
 
         public StormManager()
         {
-            timer = MyRandom.Range(25, 150);
+            timer = ViewRandom.Range(25, 150);
 
             thunderEffects = new SoundEffectInstance[4];
             for (int i = 0; i < 4; i++)
@@ -48,7 +48,7 @@ namespace Technolithic
                 {
                     Tile randomTile = GetRandomTile();
                     HitLightning(randomTile);
-                    timer = MyRandom.Range(25, 150);
+                    timer = ViewRandom.Range(25, 150);
                 }
                 else
                 {
@@ -72,8 +72,8 @@ namespace Technolithic
 
         private Tile GetRandomTile()
         {
-            int x = MyRandom.Range(GameplayScene.Instance.World.Width);
-            int y = MyRandom.Range(GameplayScene.Instance.World.Height);
+            int x = ViewRandom.Range(GameplayScene.Instance.World.Width);
+            int y = ViewRandom.Range(GameplayScene.Instance.World.Height);
             return GameplayScene.Instance.World.GetTileAt(x, y);
         }
 
@@ -89,7 +89,7 @@ namespace Technolithic
         {
             lightningAlpha = 1.5f;
 
-            thunderEffects[MyRandom.Range(thunderEffects.Length)].Play();
+            thunderEffects[ViewRandom.Range(thunderEffects.Length)].Play();
 
             lightningSprite.Active = true;
             lightningSprite.Position = tile.GetAsVector() * Engine.TILE_SIZE;

@@ -60,6 +60,8 @@ namespace Technolithic
 
         public static PlayerCommandQueue Commands { get; private set; }
 
+        public static SimulationClock Clock { get; private set; }
+
         public static EntityIds Entities { get; private set; }
 
         public World World { get; private set; } 
@@ -141,6 +143,7 @@ namespace Technolithic
 
             Entities = new EntityIds();
             Commands = new PlayerCommandQueue();
+            Clock = new SimulationClock();
             PlayerTools = new PlayerTools();
 
             if (string.IsNullOrEmpty(saveFileName))
@@ -951,7 +954,10 @@ namespace Technolithic
 
             if (!OnGameMenu)
             {
-                UpdateSimulation();
+                Clock.RunFrame(Engine.GameSpeed, RunTick);
+                Engine.GameDeltaTime = Clock.FrameSeconds;
+
+                UpdateView();
             }
 
             MInput.AllowReads();
@@ -992,26 +998,46 @@ namespace Technolithic
             World.UpdateVisibleChunks();
         }
 
-        // Reads no input, so that it can later run several times per frame.
+        // One step of 1/60 game second; the game speed is the number of steps per frame.
+        // Entities added during the last tick join before this one, so the result doesn't depend on the speed.
+        // Returns false to end the frame: the autosave is made right at the tick where the day started.
+        private bool RunTick()
+        {
+            Engine.GameDeltaTime = SimulationClock.TickSeconds;
+
+            UpdateLists();
+            UpdateSimulation();
+
+            return IsAutosaveTriggered == false;
+        }
+
+        // Reads no input and doesn't depend on the frame.
         private void UpdateSimulation()
         {
             UpdateIrrigationCanals();
 
             WorldState.Update();
+            WorldManager.Update(WorldState.CurrentSeason);
+            EnergyManager.Update();
+            WaterChunkManager.Update();
+
+            base.Update();
+
+            World.Update();
+        }
+
+        // Once per frame after the ticks: effects that don't change the world. They move by the game time of the frame,
+        // so they speed up with the game and stand still on pause.
+        private void UpdateView()
+        {
             WeatherSoundManager.Update();
             ProblemIndicatorManager.Update();
             StormManager.Update(WorldState.CurrentWeather, WorldState.CurrentSeason);
             MessageManager.Update();
             BuildingRangeRenderer.Update();
-            WorldManager.Update(WorldState.CurrentSeason);
-            EnergyManager.Update();
             SmokeManager.Update();
-            WaterChunkManager.Update();
+            WaterChunkManager.UpdateFish();
             PrecipitationManager.Update();
-
-            base.Update();
-
-            World.Update();
         }
 
         private void UpdateIrrigationCanals()

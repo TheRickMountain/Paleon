@@ -92,7 +92,10 @@ namespace Technolithic
                     nextTime = MyRandom.Range(75, 600);
                 }
             }
+        }
 
+        public void UpdateFish()
+        {
             if(CurrentFishCount > 0)
             {
                 if (fish.TargetTile != null && fish.TargetTile != fish.CurrentTile)
@@ -125,10 +128,10 @@ namespace Technolithic
                         }
                         else
                         {
-                            fish.TargetTile = waterNeighTiles[MyRandom.Range(0, waterNeighTiles.Count)];
+                            fish.TargetTile = waterNeighTiles[ViewRandom.Range(0, waterNeighTiles.Count)];
                         }
 
-                        fish.RestTime = MyRandom.Range(0, 5);
+                        fish.RestTime = ViewRandom.Range(0, 5);
 
                         float rotation = Utils.Angle(fish.CurrentTile.GetAsVector(), fish.TargetTile.GetAsVector()) + 1.68f;
                         fish.Rotation = rotation;

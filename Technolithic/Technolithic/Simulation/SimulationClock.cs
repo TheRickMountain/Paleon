@@ -1,0 +1,90 @@
+﻿using System;
+using System.Diagnostics;
+
+namespace Technolithic
+{
+    // Runs the simulation in fixed ticks of 1/60 game second. The game speed is the number of ticks per frame, pause is none.
+    // Ticks that don't fit into the frame budget are dropped: a slow computer plays slower instead of stuttering.
+    public class SimulationClock
+    {
+        public const int TicksPerSecond = 60;
+        public const float TickSeconds = 1f / TicksPerSecond;
+
+        public const double FrameBudgetMilliseconds = 10;
+        public const double TurboBudgetMilliseconds = 100;
+
+        private readonly Func<double> getMilliseconds;
+
+        // Autotests only: as many ticks as fit into the turbo budget, the game draws a few frames per second.
+        public bool Turbo { get; set; }
+
+        // Ticks don't run past this one, so an autotest stops exactly at the tick it waits for.
+        public long? TickLimit { get; set; }
+
+        public long TotalTicks { get; private set; }
+        public double TotalTickMilliseconds { get; private set; }
+        public double AverageTickMilliseconds { get; private set; }
+
+        public int RequestedTicks { get; private set; }
+        public int RunTicks { get; private set; }
+
+        public float FrameSeconds => RunTicks * TickSeconds;
+
+        public SimulationClock() : this(CreateStopwatchTime())
+        {
+        }
+
+        public SimulationClock(Func<double> getMilliseconds)
+        {
+            this.getMilliseconds = getMilliseconds;
+        }
+
+        // The first tick always runs. runTick returns false to end the frame after that tick.
+        public void RunFrame(int gameSpeed, Func<bool> runTick)
+        {
+            RequestedTicks = GetRequestedTicks(gameSpeed);
+            RunTicks = 0;
+
+            double budget = Turbo ? TurboBudgetMilliseconds : FrameBudgetMilliseconds;
+            double frameStart = getMilliseconds();
+            double lastTick = 0;
+
+            while (RunTicks < RequestedTicks)
+            {
+                if (RunTicks > 0 && getMilliseconds() - frameStart + lastTick > budget)
+                    break;
+
+                double tickStart = getMilliseconds();
+                bool keepRunning = runTick();
+                lastTick = getMilliseconds() - tickStart;
+
+                RunTicks++;
+                TotalTicks++;
+                TotalTickMilliseconds += lastTick;
+                AverageTickMilliseconds = TotalTicks == 1 ? lastTick : AverageTickMilliseconds * 0.95 + lastTick * 0.05;
+
+                if (keepRunning == false)
+                    break;
+            }
+        }
+
+        private int GetRequestedTicks(int gameSpeed)
+        {
+            if (gameSpeed <= 0)
+                return 0;
+
+            long ticks = Turbo ? int.MaxValue : gameSpeed;
+
+            if (TickLimit is long limit)
+                ticks = Math.Clamp(limit - TotalTicks, 0, ticks);
+
+            return (int)ticks;
+        }
+
+        private static Func<double> CreateStopwatchTime()
+        {
+            Stopwatch stopwatch = Stopwatch.StartNew();
+            return () => stopwatch.Elapsed.TotalMilliseconds;
+        }
+    }
+}

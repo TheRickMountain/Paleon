@@ -34,6 +34,14 @@ namespace Technolithic
             }
         }
 
+        public void UpdateFish()
+        {
+            for (int i = 0; i < WaterChunks.Count; i++)
+            {
+                WaterChunks[i].UpdateFish();
+            }
+        }
+
         public void Render()
         {
             for (int i = 0; i < WaterChunks.Count; i++)

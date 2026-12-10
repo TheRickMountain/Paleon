@@ -239,21 +239,15 @@ namespace Technolithic
             }
         }
 
-        private Tile lastTile;
-
         public override void Update(int mouseX, int mouseY)
         {
-            Tile currentTile = GameplayScene.MouseTile;
-
-            if (lastTile != currentTile)
+            if (showDebugInfo)
             {
-                lastTile = currentTile;
+                SimulationClock clock = GameplayScene.Clock;
 
-                if (showDebugInfo)
-                {
-                    debugInfoText.Text = lastTile.GetInformation() + $"\nFPS: {(int)Engine.Instance.FrameCounter.AverageFramesPerSecond}\n" +
-                        $"Animals to domesticate amount: {GameplayScene.WorldManager.AnimalsToDomesticate.Count}";
-                }
+                debugInfoText.Text = GameplayScene.MouseTile?.GetInformation() + $"\nFPS: {(int)Engine.Instance.FrameCounter.AverageFramesPerSecond}\n" +
+                    $"Ticks per frame: {clock.RunTicks}/{clock.RequestedTicks}, {clock.AverageTickMilliseconds:0.00} ms per tick\n" +
+                    $"Animals to domesticate amount: {GameplayScene.WorldManager.AnimalsToDomesticate.Count}";
             }
 
             if (MInput.Keyboard.Pressed(Microsoft.Xna.Framework.Input.Keys.F3))

@@ -51,9 +51,9 @@ namespace Technolithic
             get; private set;
         }
 
-        public bool Contains(T item)
+        public void Clear()
         {
-            return Equals(items[item.HeapIndex], item);
+            Count = 0;
         }
 
         void SortDown(T item)

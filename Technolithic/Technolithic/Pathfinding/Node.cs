@@ -13,6 +13,10 @@ namespace Technolithic
         public int HCost;
         public Node<T> Parent;
 
+        // The number of the search that put the node into the open or the closed set.
+        public int OpenSearch;
+        public int ClosedSearch;
+
         public Node()
         {
 

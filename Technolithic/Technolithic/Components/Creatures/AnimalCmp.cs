@@ -588,7 +588,7 @@ namespace Technolithic
 
         public void GiveBirthToAChild()
         {
-            AnimalTemplate offspringAnimalTemplate = Calc.Random.Choose(AnimalTemplate.PregnancyData.OffspringTemplates);
+            AnimalTemplate offspringAnimalTemplate = MyRandom.Choose(AnimalTemplate.PregnancyData.OffspringTemplates);
 
             AnimalCmp child = GameplayScene.Instance.SpawnAnimal(Movement.CurrentTile.X, Movement.CurrentTile.Y, 
                 offspringAnimalTemplate, offspringAnimalTemplate.DaysUntilAging);

@@ -15,5 +15,10 @@ namespace Technolithic
         {
             return random.Next(maxValue);
         }
+
+        public static float NextFloat()
+        {
+            return (float)random.NextDouble();
+        }
     }
 }

@@ -10,7 +10,9 @@ namespace Technolithic
         public const int TicksPerSecond = 60;
         public const float TickSeconds = 1f / TicksPerSecond;
 
-        public const double FrameBudgetMilliseconds = 10;
+        public const double FrameMilliseconds = 1000.0 / TicksPerSecond;
+        // Left free in every frame, so that presenting it doesn't miss the screen refresh.
+        public const double FrameReserveMilliseconds = 2;
         public const double TurboBudgetMilliseconds = 100;
 
         private readonly Func<double> getMilliseconds;
@@ -39,13 +41,14 @@ namespace Technolithic
             this.getMilliseconds = getMilliseconds;
         }
 
+        // otherWorkMilliseconds: the frame's work besides the ticks, done before them and expected after them (the draw).
         // The first tick always runs. runTick returns false to end the frame after that tick.
-        public void RunFrame(int gameSpeed, Func<bool> runTick)
+        public void RunFrame(int gameSpeed, double otherWorkMilliseconds, Func<bool> runTick)
         {
             RequestedTicks = GetRequestedTicks(gameSpeed);
             RunTicks = 0;
 
-            double budget = Turbo ? TurboBudgetMilliseconds : FrameBudgetMilliseconds;
+            double budget = Turbo ? TurboBudgetMilliseconds : FrameMilliseconds - FrameReserveMilliseconds - otherWorkMilliseconds;
             double frameStart = getMilliseconds();
             double lastTick = 0;
 

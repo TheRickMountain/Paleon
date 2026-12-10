@@ -43,6 +43,14 @@ namespace Technolithic
 
         public static int GameSpeed { get; set; } = 1;
 
+        private static readonly System.Diagnostics.Stopwatch frameTimer = System.Diagnostics.Stopwatch.StartNew();
+        private static double frameWorkStart;
+        private static bool isDrawnSinceUpdate = true;
+
+        // Work of the current frame so far: MonoGame may run several updates before it draws, when it falls behind.
+        public static double FrameWorkMilliseconds => frameTimer.Elapsed.TotalMilliseconds - frameWorkStart;
+        public static double LastDrawMilliseconds { get; private set; }
+
         public MainMenuScene MainMenuScene { get; private set; }
         public GameplayScene GameplayScene { get; private set; }
 
@@ -364,6 +372,12 @@ namespace Technolithic
         /// <param name="gameTime">Provides a snapshot of timing values.</param>
         protected override void Update(GameTime gameTime)
         {
+            if (isDrawnSinceUpdate)
+            {
+                frameWorkStart = frameTimer.Elapsed.TotalMilliseconds;
+                isDrawnSinceUpdate = false;
+            }
+
             GameTime = gameTime;
             DeltaTime = (float)gameTime.ElapsedGameTime.TotalSeconds;
             GameDeltaTime = DeltaTime * GameSpeed;
@@ -409,6 +423,8 @@ namespace Technolithic
         /// <param name="gameTime">Provides a snapshot of timing values.</param>
         protected override void Draw(GameTime gameTime)
         {
+            double drawStart = frameTimer.Elapsed.TotalMilliseconds;
+
             var deltaTime = (float)gameTime.ElapsedGameTime.TotalSeconds;
 
             FrameCounter.Update(deltaTime);
@@ -427,6 +443,9 @@ namespace Technolithic
             RenderManager.SpriteBatch.End();
 
             base.Draw(gameTime);
+
+            LastDrawMilliseconds = frameTimer.Elapsed.TotalMilliseconds - drawStart;
+            isDrawnSinceUpdate = true;
         }
 
         public static Scene Scene

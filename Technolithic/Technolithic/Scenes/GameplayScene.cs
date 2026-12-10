@@ -954,7 +954,7 @@ namespace Technolithic
 
             if (!OnGameMenu)
             {
-                Clock.RunFrame(Engine.GameSpeed, RunTick);
+                Clock.RunFrame(Engine.GameSpeed, Engine.FrameWorkMilliseconds + Engine.LastDrawMilliseconds, RunTick);
                 Engine.GameDeltaTime = Clock.FrameSeconds;
 
                 UpdateView();

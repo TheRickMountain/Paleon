@@ -162,8 +162,8 @@ namespace Technolithic
             for (int i = 0; i < count; i++)
             {
                 MImage image = new MImage(this);
-                image.X = MyRandom.Range(20, Engine.Width - 25);
-                image.Y = MyRandom.Range(25, Engine.Height - 25);
+                image.X = ViewRandom.Range(20, Engine.Width - 25);
+                image.Y = ViewRandom.Range(25, Engine.Height - 25);
                 image.Active = true;
                 image.Width = 48;
                 image.Height = 48;
@@ -173,7 +173,7 @@ namespace Technolithic
                 stars.Add(image);
                 image.SetMetadata("originalPosition", new Vector2(image.X, image.Y));
                 image.SetMetadata("layer", layer);
-                image.SetMetadata("alphaValue", MyRandom.NextFloat());
+                image.SetMetadata("alphaValue", ViewRandom.NextFloat());
                 image.SetMetadata("alphaReverse", false);
             }
         }
@@ -409,8 +409,8 @@ namespace Technolithic
                     if (alphaValue <= 0.0f)
                     {
                         star.SetMetadata("alphaReverse", false);
-                        star.X = MyRandom.Range(20, Engine.Width - 25);
-                        star.Y = MyRandom.Range(25, Engine.Height - 25);
+                        star.X = ViewRandom.Range(20, Engine.Width - 25);
+                        star.Y = ViewRandom.Range(25, Engine.Height - 25);
                         star.SetMetadata("originalPosition", new Vector2(star.X, star.Y));
                     }
                 }

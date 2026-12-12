@@ -1533,6 +1533,9 @@ namespace Technolithic
 
             _overlayRenderTarget = null;
 
+            // Its render targets left to the finalizer would wait for the main thread to delete them.
+            Penumbra.Dispose();
+
             Engine.Instance.OnScreenSizeChanged -= OnScreenSizeChangedCallback;
         }
 

@@ -51,6 +51,14 @@ namespace Technolithic
         public static double FrameWorkMilliseconds => frameTimer.Elapsed.TotalMilliseconds - frameWorkStart;
         public static double LastDrawMilliseconds { get; private set; }
 
+        // Ends the current frame without drawing it, for runs without a window.
+        public void SkipDraw()
+        {
+            SuppressDraw();
+            LastDrawMilliseconds = 0;
+            isDrawnSinceUpdate = true;
+        }
+
         public MainMenuScene MainMenuScene { get; private set; }
         public GameplayScene GameplayScene { get; private set; }
 
@@ -454,10 +462,10 @@ namespace Technolithic
             set { Instance.nextScene = value; }
         }
 
+        // No waiting for finalizers: a finalizer of a lost render target waits for this thread, and the game would hang.
         protected virtual void OnSceneTransition(Scene from, Scene to)
         {
             GC.Collect();
-            GC.WaitForPendingFinalizers();
         }
 
         protected virtual void OnClientSizeChanged(object sender, EventArgs e)

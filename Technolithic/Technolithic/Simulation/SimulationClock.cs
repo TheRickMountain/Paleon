@@ -23,6 +23,9 @@ namespace Technolithic
         // Ticks don't run past this one, so an autotest stops exactly at the tick it waits for.
         public long? TickLimit { get; set; }
 
+        // How long a frame may get at x2 and faster: down to 30 FPS the game keeps more of its speed on a slow computer.
+        public double FastFrameMilliseconds { get; set; } = 1000.0 / 30;
+
         public long TotalTicks { get; private set; }
         public double TotalTickMilliseconds { get; private set; }
         public double AverageTickMilliseconds { get; private set; }
@@ -48,7 +51,8 @@ namespace Technolithic
             RequestedTicks = GetRequestedTicks(gameSpeed);
             RunTicks = 0;
 
-            double budget = Turbo ? TurboBudgetMilliseconds : FrameMilliseconds - FrameReserveMilliseconds - otherWorkMilliseconds;
+            double frame = gameSpeed > 1 ? FastFrameMilliseconds : FrameMilliseconds;
+            double budget = Turbo ? TurboBudgetMilliseconds : frame - FrameReserveMilliseconds - otherWorkMilliseconds;
             double frameStart = getMilliseconds();
             double lastTick = 0;
 

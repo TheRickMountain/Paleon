@@ -247,6 +247,9 @@ namespace Technolithic
 
         public Action<PlantData, PlantData> PlantDataChanged { get; set; }
 
+        public const int GroundMovementSpeedPercent = 87;
+        public const int WaterMovementSpeedPercent = 30;
+
         public int MovementSpeedPercent { get; private set; }
         public int StrengthValue { get; set; }
         public Action<Entity> OnEntityChangedCallback { get; set; }
@@ -606,10 +609,21 @@ namespace Technolithic
                 case GroundTopType.Water:
                 case GroundTopType.DeepWater:
                 case GroundTopType.IrrigationCanalFull:
-                    return 30;
+                    return WaterMovementSpeedPercent;
                 default:
-                    return 87;
+                    return GroundMovementSpeedPercent;
             }
+        }
+
+        // No tile may be faster: the path search relies on it to find the fastest path.
+        public static int GetFastestMovementSpeedPercent(IEnumerable<BuildingTemplate> buildingTemplates)
+        {
+            int fastest = Math.Max(GroundMovementSpeedPercent, WaterMovementSpeedPercent);
+
+            foreach (BuildingTemplate buildingTemplate in buildingTemplates)
+                fastest = Math.Max(fastest, buildingTemplate.MovementSpeed);
+
+            return fastest;
         }
 
         public static bool IsIrrigationSource(GroundTopType groundTopType)

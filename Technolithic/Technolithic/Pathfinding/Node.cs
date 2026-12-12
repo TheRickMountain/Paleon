@@ -6,20 +6,22 @@ using System.Threading.Tasks;
 
 namespace Technolithic
 {
-    public class Node<T> : IHeapItem<Node<T>>
+    public class Node : IHeapItem<Node>
     {
-        public T Data;
+        public readonly int X;
+        public readonly int Y;
         public int GCost;
         public int HCost;
-        public Node<T> Parent;
+        public Node Parent;
 
         // The number of the search that put the node into the open or the closed set.
         public int OpenSearch;
         public int ClosedSearch;
 
-        public Node()
+        public Node(int x, int y)
         {
-
+            X = x;
+            Y = y;
         }
 
         public int FCost
@@ -35,7 +37,7 @@ namespace Technolithic
             get; set;
         }
 
-        public int CompareTo(Node<T> nodeToCompare)
+        public int CompareTo(Node nodeToCompare)
         {
             int compare = FCost.CompareTo(nodeToCompare.FCost);
             if (compare == 0)

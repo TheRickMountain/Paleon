@@ -9,8 +9,6 @@ namespace Technolithic
         public int Width { get; private set; }
         public int Height { get; private set; }
 
-        public PathTileGraph<Tile> PathTileGraph { get; private set; }
-
         public InventoryStore Inventories { get; } = new InventoryStore();
 
         public InventoryLocator InventoryLocator { get; }
@@ -68,9 +66,7 @@ namespace Technolithic
             CreateTiles();
             InitTilesNeighbours();
 
-            PathTileGraph = new PathTileGraph<Tile>(tiles);
-
-            PathAStar.Initialize(PathTileGraph);
+            PathAStar.Initialize(tiles, Tile.GetFastestMovementSpeedPercent(Engine.Instance.Buildings.Values));
 
             CreateChunks();
             InitChunksNeighbours();

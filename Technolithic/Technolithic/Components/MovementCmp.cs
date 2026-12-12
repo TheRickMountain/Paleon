@@ -30,7 +30,7 @@ namespace Technolithic
         public float Speed { get; set; }
 
         public Tile NextTile { get; private set; }
-        private float movementPerc;
+        private StepProgress stepProgress;
         private TilePath path;
 
         private bool rebuildPath;
@@ -48,6 +48,7 @@ namespace Technolithic
             int x = (int)(Entity.X / Engine.TILE_SIZE);
             int y = (int)(Entity.Y / Engine.TILE_SIZE);
             CurrentTile = NextTile = GameplayScene.Instance.World.GetTileAt(x, y);
+            stepProgress.Reset();
         }
 
         public override void Update()
@@ -62,7 +63,7 @@ namespace Technolithic
                             {
                                 path = null;
 
-                                MovementState = MovementState.Success;
+                                StopOnTile(MovementState.Success);
                             }
                             else
                             {
@@ -70,7 +71,7 @@ namespace Technolithic
                                 {
                                     rebuildPath = false;
                                     if (!RebuildPath(path))
-                                        MovementState = MovementState.Failed;
+                                        StopOnTile(MovementState.Failed);
                                 }
                                 else
                                 {
@@ -95,7 +96,7 @@ namespace Technolithic
                         if (CurrentTile != NextTile)
                             UpdateMovement();
                         else
-                            MovementState = MovementState.Success;
+                            StopOnTile(MovementState.Success);
                     }
                     break;
             }
@@ -177,31 +178,29 @@ namespace Technolithic
             MovementState = MovementState.Completion;
         }
 
+        // Called once a tick: the step doesn't depend on the frame time.
         private void UpdateMovement()
         {
-            float distToTravel = MathUtils.Distance(CurrentTile.X, CurrentTile.Y, NextTile.X, NextTile.Y);
+            int stepUnits = StepProgress.GetStepUnits(NextTile.X - CurrentTile.X, NextTile.Y - CurrentTile.Y);
 
-            float finalSpeed = (Speed * NextTile.MovementSpeedPercent) / 100.0f;
-
-            float distThisFrame = finalSpeed * Engine.GameDeltaTime;
-
-            float percThisFrame = 0f;
-
-            if (distToTravel > float.Epsilon)
+            if (CurrentTile != NextTile)
             {
-                percThisFrame = distThisFrame / distToTravel;
+                int unitsPerTick = StepProgress.GetUnitsPerTick(Speed, NextTile.MovementSpeedPercent);
+
+                if (stepProgress.Advance(unitsPerTick, stepUnits))
+                    CurrentTile = NextTile;
             }
 
-            movementPerc += percThisFrame;
+            float fraction = stepProgress.GetFraction(stepUnits);
+            Entity.X = MathUtils.Lerp(CurrentTile.X, NextTile.X, fraction) * Engine.TILE_SIZE;
+            Entity.Y = MathUtils.Lerp(CurrentTile.Y, NextTile.Y, fraction) * Engine.TILE_SIZE;
+        }
 
-            if (movementPerc >= 1)
-            {
-                CurrentTile = NextTile;
-                movementPerc = 0;
-            }
-
-            Entity.X = MathUtils.Lerp(CurrentTile.X, NextTile.X, movementPerc) * Engine.TILE_SIZE;
-            Entity.Y = MathUtils.Lerp(CurrentTile.Y, NextTile.Y, movementPerc) * Engine.TILE_SIZE;
+        // What went past the last step is dropped: the creature stopped.
+        private void StopOnTile(MovementState state)
+        {
+            MovementState = state;
+            stepProgress.Reset();
         }
 
         private bool RebuildPath(TilePath path)

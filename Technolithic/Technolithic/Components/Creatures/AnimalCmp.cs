@@ -588,7 +588,7 @@ namespace Technolithic
 
         public void GiveBirthToAChild()
         {
-            AnimalTemplate offspringAnimalTemplate = Calc.Random.Choose(AnimalTemplate.PregnancyData.OffspringTemplates);
+            AnimalTemplate offspringAnimalTemplate = MyRandom.Choose(AnimalTemplate.PregnancyData.OffspringTemplates);
 
             AnimalCmp child = GameplayScene.Instance.SpawnAnimal(Movement.CurrentTile.X, Movement.CurrentTile.Y, 
                 offspringAnimalTemplate, offspringAnimalTemplate.DaysUntilAging);
@@ -624,6 +624,14 @@ namespace Technolithic
             }
             IsPregnant = true;
             PregnancyProgressInDays = 0;
+        }
+
+        // A free animal would look for a partner every tick; four times a game second is enough, spread over animals by id.
+        private const int PartnerSearchIntervalTicks = 15;
+
+        private bool IsPartnerSearchTick()
+        {
+            return (GameplayScene.Clock.TotalTicks + Entity.Id) % PartnerSearchIntervalTicks == 0;
         }
 
         private Labor LookForLabor(Dictionary<LaborType, List<Labor>> laborsByType)
@@ -667,7 +675,7 @@ namespace Technolithic
                     }
                 }
 
-                if (animalFertilizationLabor.Check(this))
+                if (IsPartnerSearchTick() && animalFertilizationLabor.Check(this))
                 {
                     return animalFertilizationLabor;
                 }

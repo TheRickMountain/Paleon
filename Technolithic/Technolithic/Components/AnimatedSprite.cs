@@ -33,6 +33,7 @@ namespace Technolithic
             if(CurrentAnimationKey == id)
             {
                 CurrentAnimation = animation;
+                ShowCurrentFrame();
             }
         }
 
@@ -48,6 +49,13 @@ namespace Technolithic
 
             CurrentAnimationKey = id;
             CurrentAnimation = animations[CurrentAnimationKey];
+            ShowCurrentFrame();
+        }
+
+        // At once, not on the next update: nothing is updated on pause.
+        private void ShowCurrentFrame()
+        {
+            Texture = CurrentAnimation.Frames[CurrentAnimation.CurrentFrame];
         }
 
         public void Reset()

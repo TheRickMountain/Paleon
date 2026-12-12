@@ -45,7 +45,13 @@ namespace Technolithic
 
         public bool HasThought(string thought)
         {
-            return thoughts.Any(x => x.Name == thought);
+            foreach (Thought existing in thoughts)
+            {
+                if (existing.Name == thought)
+                    return true;
+            }
+
+            return false;
         }
 
         public override void Update()

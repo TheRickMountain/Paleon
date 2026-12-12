@@ -41,6 +41,21 @@ namespace Technolithic
             return (float)random.NextDouble();
         }
 
+        public static T Choose<T>(List<T> choices)
+        {
+            return choices[random.Next(choices.Count)];
+        }
+
+        public static List<T> GetUniqueItems<T>(List<T> items, int count)
+        {
+            if (count > items.Count)
+            {
+                throw new ArgumentException("The requested number of elements is greater than those available in the list.");
+            }
+
+            return items.OrderBy(x => random.Next()).Take(count).ToList();
+        }
+
         public static int FromSet(params int[] values)
         {
             int num = Range(values.Length);

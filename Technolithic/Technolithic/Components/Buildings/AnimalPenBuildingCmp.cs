@@ -15,6 +15,8 @@ namespace Technolithic
 
         private HashSet<AnimalCmp> animals = new HashSet<AnimalCmp>();
 
+        public IReadOnlyCollection<AnimalCmp> Animals => animals;
+
         private Dictionary<AnimalTemplate, bool> animalsFilters = new Dictionary<AnimalTemplate, bool>();
 
         private Item hayItem;

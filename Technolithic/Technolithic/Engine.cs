@@ -29,7 +29,8 @@ namespace Technolithic
         public static int HalfWidth { get; private set; }
         public static int HalfHeight { get; private set; }
 
-        public static float GameDeltaTime { get; private set; }
+        // Game time of the current update: 1/60 inside a simulation tick, the game time of the whole frame outside ticks.
+        public static float GameDeltaTime { get; internal set; }
         public static float DeltaTime { get; private set; }
         public static GameTime GameTime { get; private set; }
 
@@ -41,6 +42,22 @@ namespace Technolithic
         private Scene nextScene;
 
         public static int GameSpeed { get; set; } = 1;
+
+        private static readonly System.Diagnostics.Stopwatch frameTimer = System.Diagnostics.Stopwatch.StartNew();
+        private static double frameWorkStart;
+        private static bool isDrawnSinceUpdate = true;
+
+        // Work of the current frame so far: MonoGame may run several updates before it draws, when it falls behind.
+        public static double FrameWorkMilliseconds => frameTimer.Elapsed.TotalMilliseconds - frameWorkStart;
+        public static double LastDrawMilliseconds { get; private set; }
+
+        // Ends the current frame without drawing it, for runs without a window.
+        public void SkipDraw()
+        {
+            SuppressDraw();
+            LastDrawMilliseconds = 0;
+            isDrawnSinceUpdate = true;
+        }
 
         public MainMenuScene MainMenuScene { get; private set; }
         public GameplayScene GameplayScene { get; private set; }
@@ -363,6 +380,12 @@ namespace Technolithic
         /// <param name="gameTime">Provides a snapshot of timing values.</param>
         protected override void Update(GameTime gameTime)
         {
+            if (isDrawnSinceUpdate)
+            {
+                frameWorkStart = frameTimer.Elapsed.TotalMilliseconds;
+                isDrawnSinceUpdate = false;
+            }
+
             GameTime = gameTime;
             DeltaTime = (float)gameTime.ElapsedGameTime.TotalSeconds;
             GameDeltaTime = DeltaTime * GameSpeed;
@@ -408,6 +431,8 @@ namespace Technolithic
         /// <param name="gameTime">Provides a snapshot of timing values.</param>
         protected override void Draw(GameTime gameTime)
         {
+            double drawStart = frameTimer.Elapsed.TotalMilliseconds;
+
             var deltaTime = (float)gameTime.ElapsedGameTime.TotalSeconds;
 
             FrameCounter.Update(deltaTime);
@@ -426,6 +451,9 @@ namespace Technolithic
             RenderManager.SpriteBatch.End();
 
             base.Draw(gameTime);
+
+            LastDrawMilliseconds = frameTimer.Elapsed.TotalMilliseconds - drawStart;
+            isDrawnSinceUpdate = true;
         }
 
         public static Scene Scene
@@ -434,10 +462,10 @@ namespace Technolithic
             set { Instance.nextScene = value; }
         }
 
+        // No waiting for finalizers: a finalizer of a lost render target waits for this thread, and the game would hang.
         protected virtual void OnSceneTransition(Scene from, Scene to)
         {
             GC.Collect();
-            GC.WaitForPendingFinalizers();
         }
 
         protected virtual void OnClientSizeChanged(object sender, EventArgs e)

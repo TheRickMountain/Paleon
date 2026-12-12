@@ -8,21 +8,22 @@ namespace Technolithic
 {
     public class PathTileGraph<T>
     {
-        public Dictionary<T, Node<T>> Nodes;
+        // By the position of the tile in the map.
+        public Node<T>[,] Nodes { get; }
+
+        public int Count => Nodes.Length;
 
         public PathTileGraph(T[,] tiles)
         {
-            Nodes = new Dictionary<T, Node<T>>();
+            Nodes = new Node<T>[tiles.GetLength(0), tiles.GetLength(1)];
 
             for (int x = 0; x < tiles.GetLength(0); x++)
             {
                 for (int y = 0; y < tiles.GetLength(1); y++)
                 {
-                    T t = tiles[x, y];
-
                     Node<T> n = new Node<T>();
-                    n.Data = t;
-                    Nodes.Add(t, n);
+                    n.Data = tiles[x, y];
+                    Nodes[x, y] = n;
                 }
             }
         }

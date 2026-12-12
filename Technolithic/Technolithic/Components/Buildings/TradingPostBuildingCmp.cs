@@ -42,7 +42,7 @@ namespace Technolithic
 
             int maxGoodPrice = GetMaxPrice(unlockedGoods);
 
-            List<ITradable> randomGoods = Calc.Random.GetRandomUniqueItems(unlockedGoods, NUMBER_OF_POSITIONS);
+            List<ITradable> randomGoods = MyRandom.GetUniqueItems(unlockedGoods, NUMBER_OF_POSITIONS);
 
             foreach (var good in randomGoods)
             {

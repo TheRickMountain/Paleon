@@ -206,6 +206,15 @@ namespace Technolithic
 
             CargoImage.Entity = Entity;
             AttackSprite.Entity = Entity;
+
+            // A creature spawned on pause is drawn before its first update.
+            PlaceBody();
+        }
+
+        private void PlaceBody()
+        {
+            bodyEntity.X = Entity.X + knockbackOffset.X;
+            bodyEntity.Y = Entity.Y + knockbackOffset.Y;
         }
 
         public override void Update()
@@ -242,8 +251,7 @@ namespace Technolithic
                 }
             }
 
-            bodyEntity.X = Entity.X + knockbackOffset.X;
-            bodyEntity.Y = Entity.Y + knockbackOffset.Y;
+            PlaceBody();
 
             if (IsDead == false)
             {

@@ -11,34 +11,36 @@ namespace Technolithic
 
         public static PathTileGraph<Tile> PathTileGraph { get; private set; }
 
+        // Shared by all searches: a new heap of the map size for every search was the biggest source of garbage.
+        private static Heap<Node<Tile>> openSet;
+        private static int searchId;
+
         public static void Initialize(PathTileGraph<Tile> pathTileGraph)
         {
             PathTileGraph = pathTileGraph;
 
+            openSet = new Heap<Node<Tile>>(pathTileGraph.Count);
+            searchId = 0;
         }
 
         public static TilePath CreateStrengthPath(Tile startTile, Tile targetTile)
         {
-            Dictionary<Tile, Node<Tile>> nodes = PathTileGraph.Nodes;
+            Node<Tile> startNode = GetNode(startTile);
+            Node<Tile> targetNode = GetNode(targetTile);
 
-            if (!nodes.ContainsKey(startTile) || !nodes.ContainsKey(targetTile))
+            if (startNode == null || targetNode == null)
             {
                 Console.WriteLine("Node hasn't start or end tile");
                 return null;
             }
 
-            Node<Tile> startNode = nodes[startTile];
-
-            Node<Tile> targetNode = nodes[targetTile];
-
-            Heap<Node<Tile>> openSet = new Heap<Node<Tile>>(nodes.Count);
-            HashSet<Node<Tile>> closedSet = new HashSet<Node<Tile>>();
-            openSet.Add(startNode);
+            int search = BeginSearch();
+            Open(startNode, search);
 
             while (openSet.Count > 0)
             {
                 Node<Tile> currentNode = openSet.RemoveFirst();
-                closedSet.Add(currentNode);
+                currentNode.ClosedSearch = search;
 
                 if (currentNode.Equals(targetNode))
                 {
@@ -47,23 +49,24 @@ namespace Technolithic
 
                 foreach (Tile n in currentNode.Data.GetAllNeighbourTiles())
                 {
-                    Node<Tile> neighbourNode = nodes[n];
+                    Node<Tile> neighbourNode = GetNode(n);
 
                     if (IsClippingCorner(currentNode.Data, n))
                         continue;
 
-                    if (closedSet.Contains(neighbourNode))
+                    if (neighbourNode.ClosedSearch == search)
                         continue;
 
+                    bool isOpen = neighbourNode.OpenSearch == search;
                     int newMovementCostToNeighbour = currentNode.GCost + GetDistance(currentNode, neighbourNode) + neighbourNode.Data.StrengthValue;
-                    if (newMovementCostToNeighbour < neighbourNode.GCost || !openSet.Contains(neighbourNode))
+                    if (newMovementCostToNeighbour < neighbourNode.GCost || !isOpen)
                     {
                         neighbourNode.GCost = newMovementCostToNeighbour;
                         neighbourNode.HCost = GetDistance(neighbourNode, targetNode);
                         neighbourNode.Parent = currentNode;
 
-                        if (!openSet.Contains(neighbourNode))
-                            openSet.Add(neighbourNode);
+                        if (!isOpen)
+                            Open(neighbourNode, search);
                         else
                             openSet.UpdateItem(neighbourNode);
                     }
@@ -75,26 +78,22 @@ namespace Technolithic
 
         public static TilePath CreatePath(Tile startTile, Tile targetTile, bool adjacent)
         {
-            Dictionary<Tile, Node<Tile>> nodes = PathTileGraph.Nodes;
+            Node<Tile> startNode = GetNode(startTile);
+            Node<Tile> targetNode = GetNode(targetTile);
 
-            if (!nodes.ContainsKey(startTile) || !nodes.ContainsKey(targetTile))
+            if (startNode == null || targetNode == null)
             {
                 Console.WriteLine("Node hasn't start or end tile");
                 return null;
             }
 
-            Node<Tile> startNode = nodes[startTile];
-
-            Node<Tile> targetNode = nodes[targetTile];
-
-            Heap<Node<Tile>> openSet = new Heap<Node<Tile>>(nodes.Count);
-            HashSet<Node<Tile>> closedSet = new HashSet<Node<Tile>>();
-            openSet.Add(startNode);
+            int search = BeginSearch();
+            Open(startNode, search);
 
             while (openSet.Count > 0)
             {
                 Node<Tile> currentNode = openSet.RemoveFirst();
-                closedSet.Add(currentNode);
+                currentNode.ClosedSearch = search;
 
                 if (currentNode.Equals(targetNode))
                 {
@@ -103,7 +102,7 @@ namespace Technolithic
 
                 foreach (Tile n in currentNode.Data.GetAllNeighbourTiles())
                 {
-                    Node<Tile> neighbourNode = nodes[n];
+                    Node<Tile> neighbourNode = GetNode(n);
 
                     if (IsClippingCorner(currentNode.Data, n))
                         continue;
@@ -119,18 +118,19 @@ namespace Technolithic
                     if (!n.IsWalkable)
                         continue;
 
-                    if (closedSet.Contains(neighbourNode))
+                    if (neighbourNode.ClosedSearch == search)
                         continue;
 
+                    bool isOpen = neighbourNode.OpenSearch == search;
                     int newMovementCostToNeighbour = currentNode.GCost + GetDistance(currentNode, neighbourNode) + (100 - neighbourNode.Data.MovementSpeedPercent);
-                    if (newMovementCostToNeighbour < neighbourNode.GCost || !openSet.Contains(neighbourNode))
+                    if (newMovementCostToNeighbour < neighbourNode.GCost || !isOpen)
                     {
                         neighbourNode.GCost = newMovementCostToNeighbour;
                         neighbourNode.HCost = GetDistance(neighbourNode, targetNode);
                         neighbourNode.Parent = currentNode;
 
-                        if (!openSet.Contains(neighbourNode))
-                            openSet.Add(neighbourNode);
+                        if (!isOpen)
+                            Open(neighbourNode, search);
                         else
                             openSet.UpdateItem(neighbourNode);
                     }
@@ -138,6 +138,40 @@ namespace Technolithic
             }
 
             return null;
+        }
+
+        private static Node<Tile> GetNode(Tile tile)
+        {
+            Node<Tile>[,] nodes = PathTileGraph.Nodes;
+
+            if (tile.X < 0 || tile.Y < 0 || tile.X >= nodes.GetLength(0) || tile.Y >= nodes.GetLength(1))
+                return null;
+
+            return nodes[tile.X, tile.Y];
+        }
+
+        private static int BeginSearch()
+        {
+            openSet.Clear();
+
+            if (searchId == int.MaxValue)
+            {
+                foreach (Node<Tile> node in PathTileGraph.Nodes)
+                {
+                    node.OpenSearch = 0;
+                    node.ClosedSearch = 0;
+                }
+
+                searchId = 0;
+            }
+
+            return ++searchId;
+        }
+
+        private static void Open(Node<Tile> node, int search)
+        {
+            node.OpenSearch = search;
+            openSet.Add(node);
         }
 
         private static List<Tile> RetracePath(Node<Tile> startNode, Node<Tile> endNode)

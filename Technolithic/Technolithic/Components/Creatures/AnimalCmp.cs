@@ -626,6 +626,14 @@ namespace Technolithic
             PregnancyProgressInDays = 0;
         }
 
+        // A free animal would look for a partner every tick; four times a game second is enough, spread over animals by id.
+        private const int PartnerSearchIntervalTicks = 15;
+
+        private bool IsPartnerSearchTick()
+        {
+            return (GameplayScene.Clock.TotalTicks + Entity.Id) % PartnerSearchIntervalTicks == 0;
+        }
+
         private Labor LookForLabor(Dictionary<LaborType, List<Labor>> laborsByType)
         {
             if (IsDomesticated && Parent == null)
@@ -667,7 +675,7 @@ namespace Technolithic
                     }
                 }
 
-                if (animalFertilizationLabor.Check(this))
+                if (IsPartnerSearchTick() && animalFertilizationLabor.Check(this))
                 {
                     return animalFertilizationLabor;
                 }

@@ -33,22 +33,7 @@ namespace Technolithic
             if (CreatureTasks.Count > 0)
                 return false;
 
-            AnimalCmp targetFemaleAnimal = null;
-
-            foreach (var entity in GameplayScene.Instance.CreatureLayer.Entities)
-            {
-                AnimalCmp checkAnimal = entity.Get<AnimalCmp>();
-                if (checkAnimal != null && checkAnimal.AnimalTemplate.Kind == maleAnimal.AnimalTemplate.Kind
-                    && checkAnimal.IsDead == false && checkAnimal.IsDomesticated && checkAnimal.AgeState == AgeState.Adult
-                    && checkAnimal.IsPregnant == false && checkAnimal.IsReserved == false
-                    && checkAnimal.Movement.CurrentTile.GetRoomId() == maleAnimal.Movement.CurrentTile.GetRoomId()
-                    && checkAnimal.AnimalTemplate.Gender == Gender.F
-                    && checkAnimal.TargetAnimalPen == maleAnimal.TargetAnimalPen)
-                {
-                    targetFemaleAnimal = checkAnimal;
-                    break;
-                }
-            }
+            AnimalCmp targetFemaleAnimal = FindPartner(maleAnimal);
 
             if (targetFemaleAnimal == null)
                 return false;
@@ -57,6 +42,40 @@ namespace Technolithic
             AddTask(maleAnimal, animalFertilizationTask);
 
             return true;
+        }
+
+        // A penned male looks only among the animals of his pen, not through every creature of the world.
+        private static AnimalCmp FindPartner(AnimalCmp male)
+        {
+            if (male.TargetAnimalPen != null)
+            {
+                foreach (AnimalCmp animal in male.TargetAnimalPen.Animals)
+                {
+                    if (IsPartner(male, animal))
+                        return animal;
+                }
+
+                return null;
+            }
+
+            foreach (var entity in GameplayScene.Instance.CreatureLayer.Entities)
+            {
+                AnimalCmp animal = entity.Get<AnimalCmp>();
+                if (animal != null && IsPartner(male, animal))
+                    return animal;
+            }
+
+            return null;
+        }
+
+        private static bool IsPartner(AnimalCmp male, AnimalCmp animal)
+        {
+            return animal.AnimalTemplate.Kind == male.AnimalTemplate.Kind
+                && animal.IsDead == false && animal.IsDomesticated && animal.AgeState == AgeState.Adult
+                && animal.IsPregnant == false && animal.IsReserved == false
+                && animal.Movement.CurrentTile.GetRoomId() == male.Movement.CurrentTile.GetRoomId()
+                && animal.AnimalTemplate.Gender == Gender.F
+                && animal.TargetAnimalPen == male.TargetAnimalPen;
         }
 
         public override void CreateTasks(CreatureCmp creature)

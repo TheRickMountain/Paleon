@@ -26,6 +26,11 @@ namespace Technolithic
             if (tile.Room == null)
                 return false;
 
+            // An animal can't carry without a tool: finding one is much cheaper than planning the trip.
+            if (creature.CreatureType == CreatureType.Animal && creature.CreatureEquipment.HasTool(ToolType.Hauling) == false
+                && GameplayScene.WorldManager.FindTool(creature, ToolType.Hauling)?.Item1 == null)
+                return false;
+
             World world = GameplayScene.Instance.World;
 
             if (Plan(world.TripPlanner, tile.Room.Id, new Point(tile.X, tile.Y), plan) == false)

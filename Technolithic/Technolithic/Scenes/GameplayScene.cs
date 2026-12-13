@@ -747,6 +747,9 @@ namespace Technolithic
                 }
             }
 
+            World.SetWeatherConditions(WorldState.WeatherConditions);
+            WorldState.WeatherConditionsChanged += World.SetWeatherConditions;
+
             WorldState.OnNextDayStartedCallback += PrecipitationManager.OnDayChanged;
 
             NomadsManager.Begin();
@@ -834,6 +837,32 @@ namespace Technolithic
         public override void Initialize()
         {
             Engine.ClearColor = new Color(0, 0, 0);
+        }
+
+        private readonly List<Tooltip> tileTooltips = new List<Tooltip>();
+        private readonly TooltipText fishTooltipText = new TooltipText("");
+        private Tooltip fishTooltip;
+
+        // The overlay's tooltip on top, then the fish in the water, each in its own window.
+        private void ShowTileTooltips(Tile tile)
+        {
+            tileTooltips.Clear();
+
+            Tooltip overlayTooltip = OverlayManager.GetTileTooltip(tile);
+            if (overlayTooltip != null)
+                tileTooltips.Add(overlayTooltip);
+
+            if (tile.WaterChunk != null)
+            {
+                fishTooltip ??= new Tooltip().Add(fishTooltipText);
+                fishTooltipText.Text = $"{Localization.GetLocalizedText("number_of_fish")}: " +
+                    $"{tile.WaterChunk.CurrentFishCount}/{tile.WaterChunk.MaxFishCount}";
+
+                tileTooltips.Add(fishTooltip);
+            }
+
+            if (tileTooltips.Count > 0)
+                GlobalUI.ShowTooltipStack(tileTooltips);
         }
 
         private List<Tile> irrigationCanalsToCheck = new List<Tile>();
@@ -934,13 +963,9 @@ namespace Technolithic
 
             uiRootNode.Update(MInput.Mouse.X, MInput.Mouse.Y);
 
-            if(MouseOnUI == false)
+            if (MouseOnUI == false && MouseTile != null)
             {
-                if (MouseTile?.WaterChunk != null)
-                {
-                    GlobalUI.ShowTooltips($"{Localization.GetLocalizedText("number_of_fish")}: " +
-                        $"{MouseTile.WaterChunk.CurrentFishCount}/{MouseTile.WaterChunk.MaxFishCount}");
-                }
+                ShowTileTooltips(MouseTile);
             }
 
             if (!OnGameMenu)

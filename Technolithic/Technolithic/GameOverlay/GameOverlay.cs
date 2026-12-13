@@ -14,5 +14,11 @@
         }
 
         public abstract void Render();
+
+        // What the overlay tells about the tile under the cursor; null when nothing.
+        public virtual Tooltip GetTileTooltip(Tile tile)
+        {
+            return null;
+        }
     }
 }

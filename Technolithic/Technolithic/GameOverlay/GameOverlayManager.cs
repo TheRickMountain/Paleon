@@ -26,6 +26,17 @@ namespace Technolithic
             RegisterOverlay(new MovementSpeedOverlay(world));
         }
 
+        public Tooltip GetTileTooltip(Tile tile)
+        {
+            foreach (GameOverlay overlay in _overlays)
+            {
+                if (overlay.Type == CurrentOverlayType)
+                    return overlay.GetTileTooltip(tile);
+            }
+
+            return null;
+        }
+
         private void RegisterOverlay(GameOverlay gameOverlay)
         {
             RegisterOverlay(gameOverlay.Type, gameOverlay);

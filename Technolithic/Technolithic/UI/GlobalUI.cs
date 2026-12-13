@@ -11,13 +11,16 @@ namespace Technolithic
     {
 
         private static MSliderBar actionProgressSlider;
-        private static MImage tooltipsBackground;
 
-        // Nodes for the blocks of the shown tooltip; the lists only grow, so showing a tooltip allocates nothing
+        // Nodes for the windows and blocks of the shown tooltips; the lists only grow, so showing tooltips allocates nothing
+        private static readonly List<MImage> tooltipBackgrounds = new List<MImage>();
         private static readonly List<RichTextUI> tooltipTexts = new List<RichTextUI>();
         private static readonly List<MImage> tooltipPictures = new List<MImage>();
         private static readonly List<MNode> tooltipBlockNodes = new List<MNode>();
         private static readonly List<Point> tooltipBlockSizes = new List<Point>();
+        private static readonly List<int> tooltipBlockCounts = new List<int>();
+        private static readonly List<Rectangle> tooltipWindows = new List<Rectangle>();
+        private static readonly Tooltip[] singleTooltip = new Tooltip[1];
         private static readonly List<Point> tooltipBlockPositions = new List<Point>();
 
         private static readonly TooltipText stringTooltipText = new TooltipText("");
@@ -36,11 +39,6 @@ namespace Technolithic
             actionProgressSlider.Active = false;
             actionProgressSlider.MaxValue = 100;
             actionProgressSlider.CurrentValue = 0;
-
-            tooltipsBackground = new MImage(null);
-            tooltipsBackground.Active = false;
-            tooltipsBackground.Texture = RenderManager.Pixel;
-            tooltipsBackground.Color = Color.Black * 0.9f;
         }
 
         public static void Update()
@@ -64,7 +62,11 @@ namespace Technolithic
         public static void Render()
         {
             actionProgressSlider.Render();
-            tooltipsBackground.Render();
+
+            for (int i = 0; i < tooltipBackgrounds.Count; i++)
+            {
+                tooltipBackgrounds[i].Render();
+            }
 
             for (int i = 0; i < tooltipBlockNodes.Count; i++)
             {
@@ -101,19 +103,69 @@ namespace Technolithic
 
         public static void ShowTooltip(Tooltip tooltip, Point cursor)
         {
+            singleTooltip[0] = tooltip;
+
+            ShowTooltipStack(singleTooltip, cursor);
+        }
+
+        // Several tooltips in separate windows, top to bottom.
+        public static void ShowTooltipStack(IReadOnlyList<Tooltip> tooltips)
+        {
+            ShowTooltipStack(tooltips, new Point(MInput.Mouse.X, MInput.Mouse.Y));
+        }
+
+        public static void ShowTooltipStack(IReadOnlyList<Tooltip> tooltips, Point cursor)
+        {
             HideTooltip();
 
-            if (tooltip != shownTooltip)
+            if (tooltips.Count == 0)
+                return;
+
+            if (tooltips[0] != shownTooltip)
             {
-                shownTooltip = tooltip;
+                shownTooltip = tooltips[0];
                 tooltipShownSeconds = 0;
             }
 
             isTooltipShown = true;
 
-            int? wrapWidth = GetWrapWidth(tooltip);
             int textCount = 0;
             int pictureCount = 0;
+
+            for (int i = 0; i < tooltips.Count; i++)
+            {
+                int blocksBefore = tooltipBlockNodes.Count;
+
+                AddTooltipBlocks(tooltips[i], ref textCount, ref pictureCount);
+
+                tooltipBlockCounts.Add(tooltipBlockNodes.Count - blocksBefore);
+            }
+
+            TooltipLayout.ArrangeStack(tooltipBlockSizes, tooltipBlockCounts, cursor, new Point(Engine.Width, Engine.Height),
+                tooltipBlockPositions, tooltipWindows);
+
+            for (int i = 0; i < tooltipWindows.Count; i++)
+            {
+                Rectangle window = tooltipWindows[i];
+                MImage background = GetTooltipBackground(i);
+
+                background.X = window.X;
+                background.Y = window.Y;
+                background.Width = window.Width;
+                background.Height = window.Height;
+                background.Active = true;
+            }
+
+            for (int i = 0; i < tooltipBlockNodes.Count; i++)
+            {
+                tooltipBlockNodes[i].X = tooltipBlockPositions[i].X;
+                tooltipBlockNodes[i].Y = tooltipBlockPositions[i].Y;
+            }
+        }
+
+        private static void AddTooltipBlocks(Tooltip tooltip, ref int textCount, ref int pictureCount)
+        {
+            int? wrapWidth = GetWrapWidth(tooltip);
 
             for (int i = 0; i < tooltip.Blocks.Count; i++)
             {
@@ -136,21 +188,6 @@ namespace Technolithic
                         AddTooltipBlock(picture, new Point(picture.Width, picture.Height));
                         break;
                 }
-            }
-
-            Rectangle background = TooltipLayout.Arrange(tooltipBlockSizes, cursor, new Point(Engine.Width, Engine.Height),
-                tooltipBlockPositions);
-
-            tooltipsBackground.X = background.X;
-            tooltipsBackground.Y = background.Y;
-            tooltipsBackground.Width = background.Width;
-            tooltipsBackground.Height = background.Height;
-            tooltipsBackground.Active = true;
-
-            for (int i = 0; i < tooltipBlockNodes.Count; i++)
-            {
-                tooltipBlockNodes[i].X = tooltipBlockPositions[i].X;
-                tooltipBlockNodes[i].Y = tooltipBlockPositions[i].Y;
             }
         }
 
@@ -191,9 +228,26 @@ namespace Technolithic
             return tooltipPictures[index];
         }
 
+        private static MImage GetTooltipBackground(int index)
+        {
+            if (index == tooltipBackgrounds.Count)
+            {
+                MImage background = new MImage(null);
+                background.Texture = RenderManager.Pixel;
+                background.Color = Color.Black * 0.9f;
+
+                tooltipBackgrounds.Add(background);
+            }
+
+            return tooltipBackgrounds[index];
+        }
+
         private static void HideTooltip()
         {
-            tooltipsBackground.Active = false;
+            for (int i = 0; i < tooltipBackgrounds.Count; i++)
+            {
+                tooltipBackgrounds[i].Active = false;
+            }
 
             for (int i = 0; i < tooltipBlockNodes.Count; i++)
             {
@@ -202,6 +256,7 @@ namespace Technolithic
 
             tooltipBlockNodes.Clear();
             tooltipBlockSizes.Clear();
+            tooltipBlockCounts.Clear();
         }
 
     }

@@ -5,9 +5,9 @@ using System.Collections.Generic;
 
 namespace Technolithic
 {
-    public static class SteamAchievements
+    public class SteamAchievementService : IAchievementService
     {
-        public static void Unlock(AchievementId id)
+        public void Unlock(AchievementId id)
         {
             try
             {
@@ -20,7 +20,7 @@ namespace Technolithic
             }
         }
 
-        public static void Sync(IEnumerable<AchievementId> unlockedIds)
+        public void Sync(IEnumerable<AchievementId> unlockedIds)
         {
             try
             {

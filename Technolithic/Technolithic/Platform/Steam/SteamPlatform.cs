@@ -44,11 +44,12 @@ namespace Technolithic
             SteamClient.RunCallbacks();
         }
 
-        // Steam Deck game mode has no desktop: no file manager, and a browser window would open behind the game
         private static void ConfigureServices()
         {
             PlatformServices.OnScreenKeyboard = new SteamOnScreenKeyboard();
+            PlatformServices.Achievements = new SteamAchievementService();
 
+            // Steam Deck game mode has no desktop: no file manager, and a browser window would open behind the game
             if (SteamUtils.IsRunningOnSteamDeck)
             {
                 PlatformServices.FileBrowser = new NoFileBrowser();

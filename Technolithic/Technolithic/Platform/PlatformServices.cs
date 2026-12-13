@@ -8,5 +8,7 @@
         public static IWebBrowser WebBrowser { get; set; } = new SystemWebBrowser();
 
         public static IOnScreenKeyboard OnScreenKeyboard { get; set; } = new NoOnScreenKeyboard();
+
+        public static IAchievementService Achievements { get; set; } = new NoAchievementService();
     }
 }

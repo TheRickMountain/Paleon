@@ -141,7 +141,8 @@ namespace Technolithic
             {
                 try
                 {
-                    SteamClient.Init(1554220);
+                    // Steam events are run by RunCallbacks in Update, so they reach the game on the main thread
+                    SteamClient.Init(1554220, asyncCallbacks: false);
                     isSteamRunning = true;
                 }
                 catch(Exception e)
@@ -149,6 +150,9 @@ namespace Technolithic
                     Console.WriteLine(e.ToString());
                 }
             }
+
+            if (isSteamRunning)
+                SteamPlatform.Configure();
         }
 
         /// <summary>
@@ -399,6 +403,9 @@ namespace Technolithic
             GameTime = gameTime;
             DeltaTime = (float)gameTime.ElapsedGameTime.TotalSeconds;
             GameDeltaTime = DeltaTime * GameSpeed;
+
+            if (isSteamRunning)
+                SteamClient.RunCallbacks();
 
             //Update input
             if (IsActive || MInput.HasSource)

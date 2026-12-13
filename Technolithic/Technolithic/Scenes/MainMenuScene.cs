@@ -3,8 +3,6 @@ using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
 using System.Text;
-using System.Diagnostics;
-using System.IO;
 using Microsoft.Xna.Framework.Media;
 
 namespace Technolithic
@@ -29,10 +27,10 @@ namespace Technolithic
         private MButtonUI exitToDesktopButton;
 
         private MButtonUI windowModeButton;
-        private MButtonUI openGameDataButton;
-        private MButtonUI creditsButton;
-        private MButtonUI musicOnOffButton;
         private MButtonUI discordButton;
+
+        // From the right edge to the left
+        private List<MButtonUI> topRightButtons = new List<MButtonUI>();
 
         private MyText gameVersionText;
 
@@ -75,35 +73,32 @@ namespace Technolithic
             buttons.Add(exitToDesktopButton = CreateButton(this, Localization.GetLocalizedText("exit_to_desktop"), ExitToDesktop));
 
             windowModeButton = new BigButton(this, ResourceManager.WindowedModeIcon, false, false);
-            windowModeButton.X = Engine.Width - windowModeButton.Width - 5;
-            windowModeButton.Y = 5;
             windowModeButton.Tooltips = Localization.GetLocalizedText("windowed");
             windowModeButton.GetComponent<ButtonScript>().AddOnClickedCallback(SwitchToWindowMode);
-            uiNode.AddChildNode(windowModeButton);
+            AddTopRightButton(windowModeButton);
 
-            openGameDataButton = new BigButton(this, ResourceManager.OpenedFolderIcon, false, false);
-            openGameDataButton.X = windowModeButton.X - windowModeButton.Width - 5;
-            openGameDataButton.Y = 5;
-            openGameDataButton.GetComponent<ButtonScript>().AddOnClickedCallback(OpenGameDataFolder);
-            openGameDataButton.Tooltips = Localization.GetLocalizedText("open_game_data_folder");
-            uiNode.AddChildNode(openGameDataButton);
+            if (PlatformServices.FileBrowser.IsAvailable)
+            {
+                MButtonUI openGameDataButton = new BigButton(this, ResourceManager.OpenedFolderIcon, false, false);
+                openGameDataButton.GetComponent<ButtonScript>().AddOnClickedCallback(OpenGameDataFolder);
+                openGameDataButton.Tooltips = Localization.GetLocalizedText("open_game_data_folder");
+                AddTopRightButton(openGameDataButton);
+            }
 
-            creditsButton = new BigButton(this, ResourceManager.CreditsIcon, false, false);
-            creditsButton.X = openGameDataButton.X - openGameDataButton.Width - 5;
-            creditsButton.Y = 5;
+            MButtonUI creditsButton = new BigButton(this, ResourceManager.CreditsIcon, false, false);
             creditsButton.Tooltips = Localization.GetLocalizedText("credits");
             creditsButton.GetComponent<ButtonScript>().AddOnClickedCallback(OpenCreditsUI);
-            uiNode.AddChildNode(creditsButton);
+            AddTopRightButton(creditsButton);
 
-            musicOnOffButton = new BigButton(this, GameSettings.PlayMainTheme ? ResourceManager.MusicOnIcon : ResourceManager.MusicOffIcon,
+            MButtonUI musicOnOffButton = new BigButton(this, GameSettings.PlayMainTheme ? ResourceManager.MusicOnIcon : ResourceManager.MusicOffIcon,
                 false, false);
-            musicOnOffButton.X = creditsButton.X - creditsButton.Width - 5;
-            musicOnOffButton.Y = 5;
             musicOnOffButton.GetComponent<ButtonScript>().AddOnClickedCallback(OnMusicOnOffButtonPressed);
             musicOnOffButton.SetMetadata("musicOn", GameSettings.PlayMainTheme);
             musicOnOffButton.Tooltips = GameSettings.PlayMainTheme ? Localization.GetLocalizedText("turn_off_music") :
                 Localization.GetLocalizedText("turn_on_music");
-            uiNode.AddChildNode(musicOnOffButton);
+            AddTopRightButton(musicOnOffButton);
+
+            PlaceTopRightButtons();
 
             discordButton = new BigButton(this, ResourceManager.DiscordIcon, false, false);
             discordButton.X = 5;
@@ -190,17 +185,7 @@ namespace Technolithic
             logoImage.X = Engine.Width / 2;
             logoImage.Y = Engine.Height / 2;
 
-            windowModeButton.X = Engine.Width - windowModeButton.Width - 5;
-            windowModeButton.Y = 5;
-
-            openGameDataButton.X = windowModeButton.X - windowModeButton.Width - 5;
-            openGameDataButton.Y = 5;
-
-            creditsButton.X = openGameDataButton.X - openGameDataButton.Width - 5;
-            creditsButton.Y = 5;
-
-            musicOnOffButton.X = creditsButton.X - creditsButton.Width - 5;
-            musicOnOffButton.Y = 5;
+            PlaceTopRightButtons();
 
             discordButton.X = 5;
             discordButton.Y = 5;
@@ -230,6 +215,25 @@ namespace Technolithic
             creditsUI.Y = Engine.Height / 2 - creditsUI.Height / 2;
 
             PlaceGameVersionText();
+        }
+
+        private void AddTopRightButton(MButtonUI button)
+        {
+            topRightButtons.Add(button);
+            uiNode.AddChildNode(button);
+        }
+
+        private void PlaceTopRightButtons()
+        {
+            int x = Engine.Width - 5;
+
+            foreach (MButtonUI button in topRightButtons)
+            {
+                x -= button.Width;
+                button.X = x;
+                button.Y = 5;
+                x -= 5;
+            }
         }
 
         private void PlaceGameVersionText()
@@ -270,20 +274,7 @@ namespace Technolithic
 
         private void OpenGameDataFolder(bool value, ButtonScript buttonScript)
         {
-            string appdataPath = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            string gameDataPath = Path.Combine(appdataPath, "Paleon");
-
-            if (Directory.Exists(gameDataPath))
-            {
-                if (OperatingSystem.IsLinux())
-                {
-                    Process.Start("xdg-open", gameDataPath);
-                }
-                else if(OperatingSystem.IsWindows())
-                {
-                    Process.Start("explorer.exe", gameDataPath);
-                }
-            }
+            PlatformServices.FileBrowser.OpenFolder(Engine.GetGameDirectory());
         }
 
         private void OpenDiscord(bool value, ButtonScript buttonScript)

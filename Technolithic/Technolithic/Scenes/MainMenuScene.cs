@@ -32,6 +32,7 @@ namespace Technolithic
         private MButtonUI openGameDataButton;
         private MButtonUI creditsButton;
         private MButtonUI musicOnOffButton;
+        private MButtonUI discordButton;
 
         private MyText gameVersionText;
 
@@ -104,6 +105,13 @@ namespace Technolithic
                 Localization.GetLocalizedText("turn_on_music");
             uiNode.AddChildNode(musicOnOffButton);
 
+            discordButton = new BigButton(this, ResourceManager.DiscordIcon, false, false);
+            discordButton.X = 5;
+            discordButton.Y = 5;
+            discordButton.Tooltips = Localization.GetLocalizedText("discord");
+            discordButton.GetComponent<ButtonScript>().AddOnClickedCallback(OpenDiscord);
+            uiNode.AddChildNode(discordButton);
+
             int offsetBetweenButtons = 16;
 
             int totalButtonsWidth = newGameButton.Width * buttons.Count + offsetBetweenButtons * buttons.Count - 1;
@@ -142,8 +150,7 @@ namespace Technolithic
 
             gameVersionText = new MyText(this);
             gameVersionText.Text = Engine.GAME_NAME + " " + Engine.VERSION_STRING;
-            gameVersionText.X = 4;
-            gameVersionText.Y = 4;
+            PlaceGameVersionText();
             uiNode.AddChildNode(gameVersionText);
 
             mainThemeSong = ResourceManager.GetSong("main_theme");
@@ -195,6 +202,9 @@ namespace Technolithic
             musicOnOffButton.X = creditsButton.X - creditsButton.Width - 5;
             musicOnOffButton.Y = 5;
 
+            discordButton.X = 5;
+            discordButton.Y = 5;
+
             int offsetBetweenButtons = 16;
 
             int totalButtonsWidth = newGameButton.Width * buttons.Count + offsetBetweenButtons * buttons.Count - 1;
@@ -219,7 +229,12 @@ namespace Technolithic
             creditsUI.X = Engine.Width / 2 - creditsUI.Width / 2;
             creditsUI.Y = Engine.Height / 2 - creditsUI.Height / 2;
 
-            gameVersionText.X = 4;
+            PlaceGameVersionText();
+        }
+
+        private void PlaceGameVersionText()
+        {
+            gameVersionText.X = Engine.Width / 2 - gameVersionText.TextWidth / 2;
             gameVersionText.Y = 4;
         }
 
@@ -269,6 +284,11 @@ namespace Technolithic
                     Process.Start("explorer.exe", gameDataPath);
                 }
             }
+        }
+
+        private void OpenDiscord(bool value, ButtonScript buttonScript)
+        {
+            UrlOpener.Open(ExternalLinks.Discord);
         }
 
         private void SwitchToWindowMode(bool value, ButtonScript buttonScript)

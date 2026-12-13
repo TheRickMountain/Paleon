@@ -104,6 +104,7 @@ namespace Technolithic
         public static MyTexture CreditsIcon { get; private set; }
         public static MyTexture MusicOnIcon { get; private set; }
         public static MyTexture MusicOffIcon { get; private set; }
+        public static MyTexture DiscordIcon { get; private set; }
 
 
         public static MyTexture HungerIndicator { get; private set; }
@@ -159,6 +160,7 @@ namespace Technolithic
             CreditsIcon = uiSpriteSheet.GetSubtexture(144, 144, 16, 16);
             MusicOnIcon = uiSpriteSheet.GetSubtexture(48, 176, 16, 16);
             MusicOffIcon = uiSpriteSheet.GetSubtexture(64, 176, 16, 16);
+            DiscordIcon = uiSpriteSheet.GetSubtexture(176, 144, 16, 16);
 
             MoveToIcon = uiSpriteSheet.GetSubtexture(48, 240, 16, 16);
             DisbandIcon = uiSpriteSheet.GetSubtexture(208, 128, 16, 16);

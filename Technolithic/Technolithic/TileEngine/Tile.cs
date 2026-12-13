@@ -247,9 +247,6 @@ namespace Technolithic
 
         public Action<PlantData, PlantData> PlantDataChanged { get; set; }
 
-        public const int GroundMovementSpeedPercent = 87;
-        public const int WaterMovementSpeedPercent = 30;
-
         public int MovementSpeedPercent { get; private set; }
         public int StrengthValue { get; set; }
         public Action<Entity> OnEntityChangedCallback { get; set; }
@@ -589,39 +586,59 @@ namespace Technolithic
 
         public int CalculateMovementSpeedPercent()
         {
-            BuildingCmp building = Entity.GetCompletedBuilding();
-            if (building != null && building.BuildingTemplate.MovementSpeed != -1)
-            {
-                return building.BuildingTemplate.MovementSpeed;
-            }
+            return MovementSpeedRules.Calculate(GetMovementSpeedBuilding().Speed, GetFloor().Speed, World.WeatherConditions);
+        }
 
+        // Fills in what the speed is made of, for the tooltip, and returns the speed.
+        public int ExplainMovementSpeed(List<MovementSpeedLine> lines)
+        {
+            return MovementSpeedRules.Explain(GetMovementSpeedBuilding(), GetFloor(), World.WeatherConditions, lines);
+        }
+
+        private MovementSpeedSource GetMovementSpeedBuilding()
+        {
+            BuildingCmp building = Entity.GetCompletedBuilding();
+
+            return building != null ? building.BuildingTemplate.MovementSpeedSource : MovementSpeedSource.None;
+        }
+
+        // What creatures walk on: the first layer from the top that sets a speed.
+        public MovementSpeedSource GetFloor()
+        {
             if (SurfaceId != -1)
             {
-                BuildingTemplate surfaceTemplate = Engine.Instance.SurfaceIdBuildingTemplate[SurfaceId];
-                if (surfaceTemplate.MovementSpeed != -1)
-                {
-                    return surfaceTemplate.MovementSpeed;
-                }
+                MovementSpeedSource surface = Engine.Instance.SurfaceIdBuildingTemplate[SurfaceId].MovementSpeedSource;
+                if (surface.Speed.IsSet)
+                    return surface;
             }
+
+            if (IsFarmland)
+            {
+                MovementSpeedSource farmland = TileLayers.Farmland.GetTemplate(this).MovementSpeedSource;
+                if (farmland.Speed.IsSet)
+                    return farmland;
+            }
+
+            TerrainSettings terrain = Engine.Instance.TerrainSettings;
 
             switch (GroundTopType)
             {
                 case GroundTopType.Water:
                 case GroundTopType.DeepWater:
                 case GroundTopType.IrrigationCanalFull:
-                    return WaterMovementSpeedPercent;
+                    return terrain.Water;
                 default:
-                    return GroundMovementSpeedPercent;
+                    return terrain.Ground;
             }
         }
 
-        // No tile may be faster: the path search relies on it to find the fastest path.
-        public static int GetFastestMovementSpeedPercent(IEnumerable<BuildingTemplate> buildingTemplates)
+        // No tile may be faster in any weather: the path search relies on it to find the fastest path.
+        public static int GetFastestMovementSpeedPercent(TerrainSettings terrain, IEnumerable<BuildingTemplate> buildingTemplates)
         {
-            int fastest = Math.Max(GroundMovementSpeedPercent, WaterMovementSpeedPercent);
+            int fastest = Math.Max(terrain.Ground.Speed.GetFastest(), terrain.Water.Speed.GetFastest());
 
             foreach (BuildingTemplate buildingTemplate in buildingTemplates)
-                fastest = Math.Max(fastest, buildingTemplate.MovementSpeed);
+                fastest = Math.Max(fastest, buildingTemplate.MovementSpeed.GetFastest());
 
             return fastest;
         }

@@ -98,6 +98,7 @@ namespace Technolithic
         public List<Item> SettlerRation { get; private set; } = new List<Item>();
         public WorldGenerationData WorldGenerationData { get; private set; }
         public WindSettings WindSettings { get; private set; }
+        public TerrainSettings TerrainSettings { get; private set; }
         public CreatureNameSettings CreatureNameSettings { get; private set; }
 
         public List<Item> DefaultItemsUnlocks { get; private set; }
@@ -193,6 +194,8 @@ namespace Technolithic
 
             ImportWindSettings();
 
+            ImportTerrainSettings();
+
             ImportCreatureNameSettings();
 
             ImportSeasons();
@@ -258,6 +261,13 @@ namespace Technolithic
             string jsonString = File.ReadAllText(Path.Combine(ContentDirectory, "wind.json"));
 
             WindSettings = JsonConvert.DeserializeObject<WindSettings>(jsonString);
+        }
+
+        private void ImportTerrainSettings()
+        {
+            JObject json = JObject.Parse(File.ReadAllText(Path.Combine(ContentDirectory, TerrainSettings.FileName)));
+
+            TerrainSettings = TerrainSettings.Parse(json, Localization.GetLocalizedText);
         }
 
         private void ImportCreatureNameSettings()

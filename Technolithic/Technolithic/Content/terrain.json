@@ -1,0 +1,11 @@
+{
+  "ground": {
+    "name_key": "ground",
+    "movementSpeed": 87,
+    "movementSpeedModifiers": { "rain": -7 }
+  },
+  "water": {
+    "name_key": "water",
+    "movementSpeed": 30
+  }
+}

@@ -17,6 +17,11 @@ namespace Technolithic
 
         public TileItemStore TileItems { get; }
 
+        public WeatherConditions WeatherConditions { get; private set; }
+
+        // No tile is ever faster than this, in any weather.
+        public int FastestMovementSpeedPercent { get; }
+
         private Tile[,] tiles;
         private MChunk[,] chunks;
 
@@ -66,7 +71,9 @@ namespace Technolithic
             CreateTiles();
             InitTilesNeighbours();
 
-            PathAStar.Initialize(tiles, Tile.GetFastestMovementSpeedPercent(Engine.Instance.Buildings.Values));
+            FastestMovementSpeedPercent = Tile.GetFastestMovementSpeedPercent(Engine.Instance.TerrainSettings, Engine.Instance.Buildings.Values);
+
+            PathAStar.Initialize(tiles, FastestMovementSpeedPercent);
 
             CreateChunks();
             InitChunksNeighbours();
@@ -404,6 +411,23 @@ namespace Technolithic
             }
 
             return true;
+        }
+
+        // Floors get wet or dry: the speed of every tile is worked out again.
+        public void SetWeatherConditions(WeatherConditions weatherConditions)
+        {
+            if (WeatherConditions == weatherConditions)
+                return;
+
+            WeatherConditions = weatherConditions;
+
+            for (int x = 0; x < Width; x++)
+            {
+                for (int y = 0; y < Height; y++)
+                {
+                    tiles[x, y].UpdateMovementSpeedPercent();
+                }
+            }
         }
 
         public void Update()

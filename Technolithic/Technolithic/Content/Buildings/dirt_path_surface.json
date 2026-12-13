@@ -11,6 +11,7 @@
   "requireBuilding": true,
   "destructible": true,
   "movementSpeed": 95,
+  "movementSpeedModifiers": { "rain": -10 },
   "constructionTime": 5,
   "toolRequired": false,
   "connectWithOtherBlocks": false,

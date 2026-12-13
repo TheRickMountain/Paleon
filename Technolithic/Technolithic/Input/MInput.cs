@@ -53,8 +53,17 @@ namespace Technolithic
         // e.g. an autotest that clicks, drags and presses keys like a player.
         public static Func<MouseState> MouseSource { get; set; }
         public static Func<KeyboardState> KeyboardSource { get; set; }
+        public static Func<string> TextSource { get; set; }
 
-        public static bool HasSource => MouseSource != null || KeyboardSource != null;
+        public static bool HasSource => MouseSource != null || KeyboardSource != null || TextSource != null;
+
+        // Filled by the platform: on a PC from the window's text input
+        private static readonly StringBuilder typedCharacters = new StringBuilder();
+
+        public static void AddTypedCharacter(char character)
+        {
+            typedCharacters.Append(character);
+        }
 
         private static string readsForbiddenDuring;
 
@@ -97,6 +106,13 @@ namespace Technolithic
             }
 
             //UpdateVirtualInputs();
+        }
+
+        // While the window is inactive the devices' state is kept, so a held key doesn't read as released;
+        // typed text is used in one update only
+        internal static void UpdateInactive()
+        {
+            keyboard.ClearTypedText();
         }
 
         public static void UpdateNull()
@@ -143,6 +159,13 @@ namespace Technolithic
             public KeyboardState PreviousState;
             public KeyboardState CurrentState;
 
+            public const char BACKSPACE = '\b';
+            public const char DELETE = '\u007F';
+
+            // Characters typed since the last update, in the player's keyboard layout and with the system key repeat;
+            // BACKSPACE and DELETE come here too
+            public string TypedText { get; private set; } = "";
+
             internal KeyboardData()
             {
 
@@ -152,12 +175,23 @@ namespace Technolithic
             {
                 PreviousState = CurrentState;
                 CurrentState = KeyboardSource?.Invoke() ?? Microsoft.Xna.Framework.Input.Keyboard.GetState();
+
+                TypedText = TextSource?.Invoke() ?? typedCharacters.ToString();
+                typedCharacters.Clear();
             }
 
             internal void UpdateNull()
             {
                 PreviousState = CurrentState;
                 CurrentState = new KeyboardState();
+
+                ClearTypedText();
+            }
+
+            internal void ClearTypedText()
+            {
+                TypedText = "";
+                typedCharacters.Clear();
             }
 
             #region Basic Checks

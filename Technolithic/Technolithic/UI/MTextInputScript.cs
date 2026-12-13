@@ -13,8 +13,6 @@ namespace Technolithic
     public class MTextInputScript : MScript
     {
         private const float UNDERSCORE_TIME = .5f;
-        private const float REPEAT_DELAY = .5f;
-        private const float REPEAT_EVERY = 1 / 30f;
 
         private string currentText = "";
         public string CurrentText 
@@ -32,8 +30,6 @@ namespace Technolithic
         }
         private bool underscore;
         private float underscoreCounter;
-        private float repeatCounter = 0;
-        private Keys? repeatKey = null;
 
         private MyText text;
         private MyText underscoreText;
@@ -94,37 +90,13 @@ namespace Technolithic
             if (MInput.Mouse.PressedLeftButton && ParentNode.Intersects(mouseX, mouseY))
                 ShowOnScreenKeyboard();
 
-            KeyboardState currentState = MInput.Keyboard.CurrentState;
-            bool shift = currentState.IsKeyDown(Keys.LeftShift) || currentState.IsKeyDown(Keys.RightShift);
+            string typedText = MInput.Keyboard.TypedText;
 
-            if (repeatKey.HasValue)
-            {
-                if (currentState.IsKeyDown(repeatKey.Value))
-                {
-                    underscoreText.Active = true;
-                    repeatCounter += Engine.DeltaTime;
+            if (typedText.Length > 0)
+                underscoreText.Active = true;
 
-                    while (repeatCounter >= REPEAT_DELAY)
-                    {
-                        HandleKey(repeatKey.Value, shift);
-                        repeatCounter -= REPEAT_EVERY;
-                    }
-                }
-                else
-                {
-                    repeatKey = null;
-                    repeatCounter = 0;
-                }
-            }
-
-            foreach (Keys key in currentState.GetPressedKeys())
-            {
-                if (MInput.Keyboard.PreviousState.IsKeyUp(key))
-                {
-                    HandleKey(key, shift);
-                    break;
-                }
-            }
+            foreach (char character in typedText)
+                HandleCharacter(character);
         }
 
         private void ShowOnScreenKeyboard()
@@ -135,23 +107,19 @@ namespace Technolithic
                 keyboard.Show(Caption, CurrentText, CharactersLimit, enteredText => CurrentText = Rules.Apply(enteredText));
         }
 
-        private void HandleKey(Keys key, bool shift)
+        private void HandleCharacter(char character)
         {
-            switch (key)
+            switch (character)
             {
-                case Keys.Back:
-                    repeatKey = Keys.Back;
+                case MInput.KeyboardData.BACKSPACE:
                     if (CurrentText.Length > 0)
                         CurrentText = CurrentText.Substring(0, CurrentText.Length - 1);
                     break;
-                case Keys.Delete:
+                case MInput.KeyboardData.DELETE:
                     CurrentText = "";
                     break;
                 default:
-                    if (key == Keys.Space)
-                        repeatKey = Keys.Space;
-
-                    if (KeyCharacters.TryGet(key, shift, out char character) && Rules.CanAppend(CurrentText, character))
+                    if (Rules.CanAppend(CurrentText, character))
                         CurrentText += character;
                     break;
             }

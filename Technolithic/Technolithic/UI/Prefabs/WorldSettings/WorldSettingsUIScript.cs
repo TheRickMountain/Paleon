@@ -54,6 +54,7 @@ namespace Technolithic
             worldNameInput = new MTextInput(ParentNode.Scene);
             worldNameInput.Width = 300 - 16;
             worldNameInput.Height = 48;
+            worldNameInput.GetComponent<MTextInputScript>().Caption = Localization.GetLocalizedText("world_name");
             worldNameInput.GetComponent<MTextInputScript>().OnCurrentTextChanges += OnWorldNameChangedCallback;
             listViewScript.AddItem(worldNameInput);
 

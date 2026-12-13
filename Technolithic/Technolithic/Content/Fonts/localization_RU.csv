@@ -153,6 +153,7 @@ cozy_tent,Уютное укрытие
 crafter,Крафтер
 crafting,Производство
 create,Создать
+creature_name,Имя
 credits,Создатели
 crossbow,Арбалет
 crushed_copper_ore,Дробл. медная руда
@@ -433,6 +434,7 @@ return_to_the_future,Вернуться в будущее
 right_click,Правый клик
 satiety,Сытость
 save,Сохранить
+save_name,Название сохранения
 season,Сезон
 seeds,Семена
 selling,Продажа

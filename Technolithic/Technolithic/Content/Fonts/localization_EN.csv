@@ -153,6 +153,7 @@ cozy_tent,Cozy tent
 crafter,Crafter
 crafting,Crafting
 create,Create
+creature_name,Name
 credits,Credits
 crossbow,Crossbow
 crushed_copper_ore,Crushed copper ore
@@ -433,6 +434,7 @@ return_to_the_future,Return to the future
 right_click,Right click
 satiety,Satiety
 save,Save
+save_name,Save name
 season,Season
 seeds,Seeds
 selling,Selling

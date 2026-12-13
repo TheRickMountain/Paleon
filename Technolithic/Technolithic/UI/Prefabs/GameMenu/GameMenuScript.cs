@@ -73,6 +73,7 @@ namespace Technolithic
             saveNameInput = new MTextInput(ParentNode.Scene);
             saveNameInput.Width = 300 - 16;
             saveNameInput.Height = 48;
+            saveNameInput.GetComponent<MTextInputScript>().Caption = Localization.GetLocalizedText("save_name");
 
             // Sound
 

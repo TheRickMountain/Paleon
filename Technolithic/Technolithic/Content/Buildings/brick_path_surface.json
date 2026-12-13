@@ -10,7 +10,7 @@
   "cloneable": true,
   "requireBuilding": true,
   "destructible": true,
-  "movementSpeed": 100,
+  "movementSpeed": 115,
   "constructionTime": 5,
   "toolRequired": false,
   "connectWithOtherBlocks": false,

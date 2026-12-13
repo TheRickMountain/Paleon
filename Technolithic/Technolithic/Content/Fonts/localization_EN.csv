@@ -257,6 +257,7 @@ grain_processing,Grain processing
 grape,Grape
 grape_bush,Grape bush
 grave,Grave
+ground,Ground
 growth_progress,Growth progress
 growth_speed,Growth speed
 happiness,Happiness
@@ -279,6 +280,7 @@ hunt,Hunt
 hunting,Hunting
 hut,Hut
 illumination_overlay,Overlay: Illumination
+in_rain,in rain
 information,Information
 ingredients,Ingredients
 inventory,Inventory
@@ -557,6 +559,7 @@ warm_knitted_clothes,Warm knitted clothes
 warm_place,Warm place
 warp_weighted_loom,Warp-weighted loom
 was_killed_by,{0} was killed by {1}
+water,Water
 water_gathering_place,Water gathering place
 weapon,Weapon
 weaving,Weaving

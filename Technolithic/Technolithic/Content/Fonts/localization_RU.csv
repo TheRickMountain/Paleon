@@ -257,6 +257,7 @@ grain_processing,Обработка зерна
 grape,Виноград
 grape_bush,Куст винограда
 grave,Могила
+ground,Земля
 growth_progress,Прогресс роста
 growth_speed,Скорость роста
 happiness,Счастье
@@ -279,6 +280,7 @@ hunt,Охотиться
 hunting,Охота
 hut,Хижина
 illumination_overlay,Оверлей: освещенность
+in_rain,в дождь
 information,Информация
 ingredients,Ингредиенты
 inventory,Инвентарь
@@ -557,6 +559,7 @@ warm_knitted_clothes,Теплая вязаная одежда
 warm_place,Теплое место
 warp_weighted_loom,Warp-weighted loom
 was_killed_by,{0} был убит {1}
+water,Вода
 water_gathering_place,Место сбора воды
 weapon,Оружие
 weaving,Ткачество

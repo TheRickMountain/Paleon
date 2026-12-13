@@ -80,6 +80,10 @@ namespace Technolithic
         public Action<int, Season> OnNextDayStartedCallback { get; set; }
         public Action<int> NextHourStarted { get; set; }
 
+        public WeatherConditions WeatherConditions => GetWeatherConditions(CurrentWeather, CurrentSeason);
+
+        public Action<WeatherConditions> WeatherConditionsChanged { get; set; }
+
         public float LastSeasonAlpha { get; private set; }
         public float CurrentSeasonAlpha { get; private set; }
 
@@ -201,8 +205,32 @@ namespace Technolithic
             Wind.Update(Engine.GameDeltaTime);
         }
 
+        // Precipitation falls as snow in winter, so floors get wet only outside it.
+        public static WeatherConditions GetWeatherConditions(Weather weather, Season season)
+        {
+            return weather == Weather.Precipitation && season != Season.Winter ? WeatherConditions.Rain : WeatherConditions.None;
+        }
+
+        // For debug tools: the weather normally changes only when a new day starts.
+        public void SetWeather(Weather weather)
+        {
+            WeatherConditions previousConditions = WeatherConditions;
+
+            CurrentWeather = weather;
+
+            NotifyIfWeatherConditionsChanged(previousConditions);
+        }
+
+        private void NotifyIfWeatherConditionsChanged(WeatherConditions previousConditions)
+        {
+            if (WeatherConditions != previousConditions)
+                WeatherConditionsChanged?.Invoke(WeatherConditions);
+        }
+
         private void NextDay()
         {
+            WeatherConditions previousConditions = WeatherConditions;
+
             CurrentDay++;
             CurrentWeather = MyRandom.Range(100) <= 19 ? Weather.Precipitation : Weather.Sun;
 
@@ -222,6 +250,8 @@ namespace Technolithic
                 Wind.NextDirection(Wind.Direction, windSettings.DirectionFlipChance, MyRandom.NextFloat()));
 
             UpdateGrassGrowth();
+
+            NotifyIfWeatherConditionsChanged(previousConditions);
 
             OnNextDayStartedCallback?.Invoke(CurrentDay, CurrentSeason);
 

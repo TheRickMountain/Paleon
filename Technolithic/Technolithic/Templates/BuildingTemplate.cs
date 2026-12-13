@@ -129,7 +129,9 @@ namespace Technolithic
 
         public bool IsDestructible { get; private set; }
         
-        public int MovementSpeed { get; private set; }
+        public MovementSpeed MovementSpeed { get; private set; }
+
+        public MovementSpeedSource MovementSpeedSource => new MovementSpeedSource(Name, MovementSpeed);
 
         public int Range { get; private set; }
 
@@ -162,9 +164,14 @@ namespace Technolithic
                 baseInfo += "/c[#3690FF]" + MineData.GetInformation() + "/cd";
             }
 
-            if (BuildingType == BuildingType.Surface)
+            if (IsFloor && MovementSpeed.IsSet)
             {
-                baseInfo += $"\n/c[#3690FF]{Localization.GetLocalizedText("travel_speed")}: " + MovementSpeed + "%/cd";
+                baseInfo += $"\n/c[#3690FF]{Localization.GetLocalizedText("travel_speed")}: {GetFloorSpeed(WeatherConditions.None)}%";
+
+                if (MovementSpeed.GetChange(WeatherConditions.Rain) != 0)
+                    baseInfo += $" ({Localization.GetLocalizedText("in_rain")}: {GetFloorSpeed(WeatherConditions.Rain)}%)";
+
+                baseInfo += "/cd";
             }
 
             IReadOnlyList<Item> tools = GetBuildingTools();
@@ -174,6 +181,14 @@ namespace Technolithic
             }
 
             return baseInfo;
+        }
+
+        // Creatures walk on it, and buildings stand on it.
+        public bool IsFloor => BuildingType == BuildingType.Surface || BuildingType == BuildingType.Farmland;
+
+        private int GetFloorSpeed(WeatherConditions weather)
+        {
+            return MovementSpeedRules.Calculate(MovementSpeed.NotSet, MovementSpeed, weather);
         }
 
         // Tools that speed up building it; for now none of them is required.
@@ -207,7 +222,7 @@ namespace Technolithic
 
             Icons = new Dictionary<Direction, MyTexture>();
 
-            MovementSpeed = JObject["movementSpeed"].Value<int>();
+            MovementSpeed = MovementSpeed.Parse(JObject["movementSpeed"], JObject["movementSpeedModifiers"], json);
 
             Range = JObject["range"].IsNullOrEmpty() ? 0 : JObject["range"].Value<int>();
 

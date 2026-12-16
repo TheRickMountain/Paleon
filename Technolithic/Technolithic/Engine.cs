@@ -10,7 +10,6 @@ using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Media;
 using System.Linq;
 using Newtonsoft.Json;
-using Steamworks;
 
 namespace Technolithic
 {
@@ -108,10 +107,7 @@ namespace Technolithic
 
         private bool resizing = false;
 
-        private bool isSteamRunning = false;
-
         // Startup options for debug tools; they must be set before the game is created.
-        public static bool IsSteamEnabled { get; set; } = true;
         public static Point? WindowedStartupSize { get; set; }
 
         public static event Action<Engine> Initialized;
@@ -136,19 +132,6 @@ namespace Technolithic
             GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
 
             FrameCounter = new FrameCounter();
-
-            if (IsSteamEnabled)
-            {
-                try
-                {
-                    SteamClient.Init(1554220);
-                    isSteamRunning = true;
-                }
-                catch(Exception e)
-                {
-                    Console.WriteLine(e.ToString());
-                }
-            }
         }
 
         /// <summary>
@@ -218,11 +201,6 @@ namespace Technolithic
             GameSettings.Save();
 
             base.OnExiting(sender, args);
-
-            if(isSteamRunning)
-            {
-                SteamClient.Shutdown();
-            }
         }
 
         private void ImportSeasons()
@@ -404,6 +382,10 @@ namespace Technolithic
             if (IsActive || MInput.HasSource)
             {
                 MInput.Update();
+            }
+            else
+            {
+                MInput.UpdateInactive();
             }
 
             GlobalUI.Update();

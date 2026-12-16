@@ -26,6 +26,7 @@ namespace Technolithic
             textInput.Height = 40;
             textInput.X = 8;
             textInput.Y = 32 + 8;
+            textInput.GetComponent<MTextInputScript>().Caption = Localization.GetLocalizedText("creature_name");
             textInput.GetComponent<MTextInputScript>().OnCurrentTextChanges += OnTextInputCurrentTextChanged;
 
             AddChildNode(textInput);

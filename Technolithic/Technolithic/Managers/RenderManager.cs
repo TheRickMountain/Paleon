@@ -47,6 +47,8 @@ namespace Technolithic
 
         public static SpriteFontBase StashGameFont { get; private set; }
 
+        private static StaticSpriteFont defaultFont;
+
         public static MyTexture Pixel { get; private set; }
 
         private static Rectangle rect;
@@ -60,12 +62,18 @@ namespace Technolithic
             MainCamera = new MainCamera();
             Pixel = new MyTexture(1, 1, Color.White);
 
-            StashDefaultFont = LoadBMFont("default.fnt", graphicsDevice);
+            StashDefaultFont = defaultFont = LoadBMFont("default.fnt", graphicsDevice);
             StashOutlinedFont = LoadBMFont("outlined.fnt", graphicsDevice);
             StashGameFont = LoadBMFont("default_1.fnt", graphicsDevice);
         }
 
-        private static SpriteFontBase LoadBMFont(string fntFileName, GraphicsDevice graphicsDevice)
+        // UI text and creature names: the default and outlined fonts have the same characters
+        public static bool HasTextGlyph(char character)
+        {
+            return defaultFont.Glyphs.ContainsKey(character);
+        }
+
+        private static StaticSpriteFont LoadBMFont(string fntFileName, GraphicsDevice graphicsDevice)
         {
             string fntData = File.ReadAllText(Path.Combine(Engine.ContentDirectory, "Fonts", fntFileName));
 

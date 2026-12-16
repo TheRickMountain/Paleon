@@ -23,7 +23,7 @@ namespace Technolithic
                     achievementUnlocks[id] = true;
                 }
 
-                SteamAchievements.Sync(saveData);
+                PlatformServices.Achievements.Sync(saveData);
             }
         }
 
@@ -40,7 +40,7 @@ namespace Technolithic
             GameplayScene.UIRootNodeScript?.NotificationsUI.GetComponent<NotificationsUIScript>()
                         .AddNotification(notificationMessage, NotificationLevel.ACHIEVEMENT, null);
 
-            SteamAchievements.Unlock(id);
+            PlatformServices.Achievements.Unlock(id);
         }
 
         public bool IsAchievementUnlocked(AchievementId id)

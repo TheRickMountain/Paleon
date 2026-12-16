@@ -13,7 +13,11 @@ namespace Technolithic
             {
 #endif
             using (var game = new Engine())
-                    game.Run();
+            {
+                game.Window.TextInput += (sender, args) => MInput.AddTypedCharacter(args.Character);
+                SteamPlatform.Start(game);
+                game.Run();
+            }
 #if RELEASE
         }
             catch(Exception exception)

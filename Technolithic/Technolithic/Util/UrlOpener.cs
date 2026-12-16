@@ -1,6 +1,4 @@
-﻿using Steamworks;
-using System;
-using System.Diagnostics;
+﻿using System;
 
 namespace Technolithic
 {
@@ -15,18 +13,7 @@ namespace Technolithic
         {
             if (!TryGetWebUri(url, out Uri uri)) return;
 
-            try
-            {
-                // Steam Deck game mode has no desktop to show a browser window on, so the Steam overlay is used there
-                if (SteamClient.IsValid && SteamUtils.IsRunningOnSteamDeck)
-                    SteamFriends.OpenWebOverlay(uri.AbsoluteUri);
-                else
-                    Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine(e.ToString());
-            }
+            PlatformServices.WebBrowser.Open(uri);
         }
     }
 }

@@ -153,6 +153,7 @@ cozy_tent,Затишне укриття
 crafter,Крафтер
 crafting,Виробництво
 create,Створити
+creature_name,Ім'я
 credits,Розробники
 crossbow,Арбалет
 crushed_copper_ore,Подрібн.мідна руда
@@ -187,6 +188,7 @@ dirty_animal_pen,Брудний загін
 disable_all,Заборонити все
 disband,Розпустити
 disconnected,Від'єднаний
+discord,Приєднуйтесь до нас у Discord
 dog,Собака
 dolmen,Дольмен
 domesticate,Приручити
@@ -199,6 +201,7 @@ durability,Міцність
 duration_x_hours,Тривалість: {0:0.0} годин
 duration_x_minutes,Тривалість: {0} хвилин
 edge_scrolling_camera,Прокрутка камери по краю екрану
+show_creature_names,Показувати імена істот
 effects,Ефекти
 efficiency,Ефективність
 enable_all,Дозволити все
@@ -256,6 +259,7 @@ grain_processing,Обробка зерна
 grape,Виноград
 grape_bush,Кущ винограду
 grave,Могилка
+ground,Земля
 growth_progress,Прогрес росту
 growth_speed,Швидкість росту
 happiness,Щастя
@@ -278,6 +282,7 @@ hunt,Полювати
 hunting,Мисливство
 hut,Хатина
 illumination_overlay,Оверлей: освітленість
+in_rain,у дощ
 information,Інформація
 ingredients,Інгредієнти
 inventory,інвентар
@@ -429,6 +434,7 @@ return_to_the_future,Повернутись в майбутнє
 right_click,Правий клік
 satiety,Ситість
 save,Зберегти
+save_name,Назва збереження
 season,Пора року
 seeds,Сім'я
 selling,Продаж
@@ -556,6 +562,7 @@ warm_knitted_clothes,Теплий вязаний одяг
 warm_place,Тепле місце
 warp_weighted_loom,Warp-weighted loom
 was_killed_by,{0} був убитий {1}
+water,Вода
 water_gathering_place,Місця для збирання води
 weapon,Зброя
 weaving,Ткацтво

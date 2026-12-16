@@ -153,6 +153,7 @@ cozy_tent,居心地の良いテント
 crafter,製作台
 crafting,クラフト
 create,創造
+creature_name,名前
 credits,クレジット
 crossbow,クロスボウ
 crushed_copper_ore,破砕済み銅鉱石
@@ -187,6 +188,7 @@ dirty_animal_pen,汚れた動物の囲い
 disable_all,全て無効
 disband,解散
 disconnected,切断中
+discord,Discordに参加しよう
 dog,犬
 dolmen,巨石墓
 domesticate,飼いならす
@@ -199,6 +201,7 @@ durability,日持ち
 duration_x_hours,持続時間: {0:0.0} 時間
 duration_x_minutes,持続時間: {0} 分
 edge_scrolling_camera,画面端でスクロール
+show_creature_names,生物の名前を表示
 effects,効果
 efficiency,効率
 enable_all,全て有効
@@ -256,6 +259,7 @@ grain_processing,穀物加工
 grape,ブドウ
 grape_bush,ブドウの低木
 grave,墓
+ground,地面
 growth_progress,成長経過
 growth_speed,成長速度
 happiness,幸福度
@@ -278,6 +282,7 @@ hunt,狩猟
 hunting,狩猟
 hut,小屋
 illumination_overlay,オーバーレイ: 照明
+in_rain,雨天時
 information,情報
 ingredients,材料
 inventory,所持品
@@ -431,6 +436,7 @@ return_to_the_future,未来に戻る
 right_click,右クリック
 satiety,満腹度
 save,セーブ
+save_name,セーブ名
 season,季節
 seeds,種
 selling,販売
@@ -558,6 +564,7 @@ warm_knitted_clothes,暖かい編んだ服
 warm_place,温かい場所
 warp_weighted_loom,たて加重織機
 was_killed_by,{0}が{1}に殺されました
+water,水
 water_gathering_place,集水所
 weapon,武器
 weaving,織工

@@ -153,6 +153,7 @@ cozy_tent,舒适的帐篷
 crafter,制作台
 crafting,制造
 create,创造
+creature_name,名字
 credits,制作人员
 crossbow,弩
 crushed_copper_ore,碎铜矿
@@ -187,6 +188,7 @@ dirty_animal_pen,肮脏的畜栏
 disable_all,全部停用
 disband,解散
 disconnected,未连接
+discord,加入我们的Discord
 dog,狗
 dolmen,巨石墓
 domesticate,驯化
@@ -199,6 +201,7 @@ durability,耐久
 duration_x_hours,持续时间: {0:0.0} 小时
 duration_x_minutes,持续时间: {0} 分钟
 edge_scrolling_camera,边缘滚动相机
+show_creature_names,显示生物名字
 effects,影响
 efficiency,效率
 enable_all,全部啟用
@@ -256,6 +259,7 @@ grain_processing,谷物加工
 grape,葡萄
 grape_bush,葡萄藤
 grave,坟墓
+ground,地面
 growth_progress,成长进度
 growth_speed,成长速度
 happiness,幸福
@@ -278,6 +282,7 @@ hunt,狩猎
 hunting,狩猎
 hut,房屋
 illumination_overlay,覆盖层: 照明
+in_rain,雨天
 information,Information
 ingredients,原料
 inventory,Inventory
@@ -429,6 +434,7 @@ return_to_the_future,回到未来
 right_click,右键
 satiety,饱腹
 save,储存
+save_name,存档名称
 season,季节
 seeds,种子
 selling,贩卖
@@ -555,6 +561,7 @@ warm_knitted_clothes,保暖的针织衣
 warm_place,温暖的地方
 warp_weighted_loom,织布机
 was_killed_by,{0} 被 {1} 杀死
+water,水
 water_gathering_place,汲水处
 weapon,武器
 weaving,编织

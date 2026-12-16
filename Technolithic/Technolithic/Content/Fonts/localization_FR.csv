@@ -153,6 +153,7 @@ cozy_tent,Tente confortable
 crafter,Établi
 crafting,Artisanat
 create,Créer
+creature_name,Nom
 credits,Crédits
 crossbow,Arbalète
 crushed_copper_ore,Minerai de cuivre broyé
@@ -187,6 +188,7 @@ dirty_animal_pen,Enclos pour animal sale
 disable_all,Désactiver tout
 disband,Démanteler
 disconnected,Déconnecté
+discord,Rejoignez notre Discord
 dog,Chien
 dolmen,Dolmen
 domesticate,Domestiquer
@@ -199,6 +201,7 @@ durability,Durabilité
 duration_x_hours,Durée: {0:0.0} heures
 duration_x_minutes,Durée: {0} minutes
 edge_scrolling_camera,Défilement sur les bords Caméra
+show_creature_names,Afficher les noms des créatures
 effects,Effets
 efficiency,Efficacité
 enable_all,Activer tout
@@ -256,6 +259,7 @@ grain_processing,Travail du grain
 grape,Raisin
 grape_bush,Vigne
 grave,Tombe
+ground,Terre
 growth_progress,Progression croissance
 growth_speed,Vitesse croissance
 happiness,Bonheur
@@ -278,6 +282,7 @@ hunt,Chasser
 hunting,Chasse
 hut,Hutte
 illumination_overlay,Calque : éclairage
+in_rain,sous la pluie
 information,Information
 ingredients,Ingrédients
 inventory,Inventory
@@ -429,6 +434,7 @@ return_to_the_future,Retour vers le futur
 right_click,Clic droit
 satiety,Satiété
 save,Sauvegarder
+save_name,Nom de la sauvegarde
 season,Saison
 seeds,Graines
 selling,Selling
@@ -556,6 +562,7 @@ warm_knitted_clothes,Vêtement chaud tricoté
 warm_place,Endroit chaud
 warp_weighted_loom,Métier à tisser à poids de chaîne
 was_killed_by,{0} a été tué par {1}
+water,Eau
 water_gathering_place,Zone de collecte de l'eau
 weapon,Arme
 weaving,Tissage

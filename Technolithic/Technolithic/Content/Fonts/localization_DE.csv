@@ -153,6 +153,7 @@ cozy_tent,Cozy tent
 crafter,Werkbank
 crafting,Fertigung
 create,Erstellen
+creature_name,Name
 credits,Credits
 crossbow,Armbrust
 crushed_copper_ore,Zerkleinertes Kupfererz
@@ -187,6 +188,7 @@ dirty_animal_pen,Dirty animal pen
 disable_all,Alles deaktivieren
 disband,Auflösen
 disconnected,Getrennt
+discord,Tritt unserem Discord bei
 dog,Hund
 dolmen,Dolmen
 domesticate,Domestizieren
@@ -199,6 +201,7 @@ durability,Haltbarkeit
 duration_x_hours,Duration: {0:0.0} Stunden
 duration_x_minutes,Dauer: {0} Minuten
 edge_scrolling_camera,Kamera-Bildlauf am Rand
+show_creature_names,Namen der Lebewesen anzeigen
 effects,Effekte
 efficiency,Effizienz
 enable_all,Alles aktivieren
@@ -256,6 +259,7 @@ grain_processing,Getreideverarbeitung
 grape,Traube
 grape_bush,Weinrebe
 grave,Grab
+ground,Boden
 growth_progress,Wachstumsfortschritt
 growth_speed,Wachstumsrate
 happiness,Freude
@@ -278,6 +282,7 @@ hunt,Jagen
 hunting,Jagen
 hut,Hütte
 illumination_overlay,Overlay: Beleuchtung
+in_rain,bei Regen
 information,Information
 ingredients,Zutaten
 inventory,Inventory
@@ -429,6 +434,7 @@ return_to_the_future,Zurück in die Zukunft
 right_click,Rechtsklick
 satiety,Sätigung
 save,Speichern
+save_name,Name des Spielstands
 season,Jahreszeit
 seeds,Saatgut
 selling,Selling
@@ -556,6 +562,7 @@ warm_knitted_clothes,Warme Strickkleidung
 warm_place,Warm place
 warp_weighted_loom,Gewichtswebstuhl
 was_killed_by,{0} verstarb durch {1}
+water,Wasser
 water_gathering_place,Wassersammelstelle
 weapon,Waffe
 weaving,Weben

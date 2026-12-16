@@ -153,6 +153,7 @@ cozy_tent,Rahat cadir
 crafter,Zanaatkar
 crafting,Üretim
 create,Olustur
+creature_name,İsim
 credits,Credits
 crossbow,Tatar yayi
 crushed_copper_ore,Bakir tozu
@@ -187,6 +188,7 @@ dirty_animal_pen,Kirli hayvan agili
 disable_all,Hepsini etkisiz hale getir
 disband,Dagit
 disconnected,Baglanti kesildi
+discord,Discord sunucumuza katılın
 dog,Kopek
 dolmen,Mezar
 domesticate,Evcillestirmek
@@ -199,6 +201,7 @@ durability,Dayaniklilik
 duration_x_hours,Duration: {0:0.0} saat
 duration_x_minutes,Duration: {0} dakika
 edge_scrolling_camera,Edge scrolling camera
+show_creature_names,Yaratık isimlerini göster
 effects,Etkiler
 efficiency,Verimlilik
 enable_all,Hepsini etkinlestir
@@ -256,6 +259,7 @@ grain_processing,Tahil isleme
 grape,üzüm
 grape_bush,Üzüm calisi
 grave,Mezar
+ground,Zemin
 growth_progress,Büyüme ilerlemesi
 growth_speed,Büyüme hizi
 happiness,Mutluluk
@@ -278,6 +282,7 @@ hunt,Avla
 hunting,Avcilik
 hut,Kulübe
 illumination_overlay,Katman: Aydınlatma
+in_rain,yağmurda
 information,Information
 ingredients,Icindekiler
 inventory,Inventory
@@ -429,6 +434,7 @@ return_to_the_future,Gelecege don
 right_click,Sag tik
 satiety,Tokluk
 save,Kaydet
+save_name,Kayıt adı
 season,Mevsim
 seeds,Tohumlar
 selling,Sat
@@ -556,6 +562,7 @@ warm_knitted_clothes,Warm knitted clothes
 warm_place,Sicak mekan
 warp_weighted_loom,Warp-Dokuma tezhagi
 was_killed_by,"{0}, {1} tarafından öldürüldü"
+water,Su
 water_gathering_place,Su toplama noktasi
 weapon,Silah
 weaving,Dokumacilik

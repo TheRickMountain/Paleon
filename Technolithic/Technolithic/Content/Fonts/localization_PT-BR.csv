@@ -153,6 +153,7 @@ cozy_tent,Cozy tent
 crafter,Artesão
 crafting,Criação
 create,Criar
+creature_name,Nome
 credits,Créditos
 crossbow,Besta
 crushed_copper_ore,Minério de cobre esmagado
@@ -187,6 +188,7 @@ dirty_animal_pen,Dirty animal pen
 disable_all,Desabilitar todos
 disband,Dissolva
 disconnected,Desconectado
+discord,Entre no nosso Discord
 dog,Cão
 dolmen,Dólmen
 domesticate,Domesticar
@@ -199,6 +201,7 @@ durability,Durabilidade
 duration_x_hours,Duration: {0:0.0} hours
 duration_x_minutes,Duration: {0} minutes
 edge_scrolling_camera,Edge scrolling camera
+show_creature_names,Mostrar nomes das criaturas
 effects,Effects
 efficiency,Eficiência
 enable_all,Ativar todos
@@ -256,6 +259,7 @@ grain_processing,Processamento de grão
 grape,Uva
 grape_bush,Videira
 grave,Cova
+ground,Terra
 growth_progress,Progresso do crescimento
 growth_speed,Vel. de crescimento
 happiness,Felicidade
@@ -278,6 +282,7 @@ hunt,Caçar
 hunting,Caça
 hut,Barraca
 illumination_overlay,Sobreposição: iluminação
+in_rain,na chuva
 information,Information
 ingredients,Ingredientes
 inventory,Inventory
@@ -429,6 +434,7 @@ return_to_the_future,Voltar para o futuro
 right_click,Clique com o botão direito
 satiety,Saciedade
 save,Salvar
+save_name,Nome do salvamento
 season,Temporada
 seeds,Sementes
 selling,Selling
@@ -556,6 +562,7 @@ warm_knitted_clothes,Roupas de malha quentinhas
 warm_place,Warm place
 warp_weighted_loom,Warp-weighted loom
 was_killed_by,{0} foi morto por {1}
+water,Água
 water_gathering_place,Local de coleta de água
 weapon,Arma
 weaving,Tecelagem

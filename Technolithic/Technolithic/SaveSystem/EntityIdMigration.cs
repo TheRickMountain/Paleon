@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Technolithic
 {
-    // Saves before 1.8.0 have no entity ids: creatures were linked by Guid (a pet to its owner, settlers to huts).
+    // Saves before 1.7.1 have no entity ids: creatures were linked by Guid (a pet to its owner, settlers to huts).
     // Ids are given in load order, buildings first, and the links are moved to them.
     public static class EntityIdMigration
     {

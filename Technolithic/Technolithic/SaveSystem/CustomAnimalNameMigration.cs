@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Technolithic
 {
-    // Saves before 1.8.0 store the species name as the animal's name, in the language the game was saved in.
+    // Saves before 1.7.1 store the species name as the animal's name, in the language the game was saved in.
     // A name that is the species name in no language was given by the player.
     public static class CustomAnimalNameMigration
     {

@@ -12,14 +12,14 @@ namespace Technolithic
         public int EntityId { get; set; }
         // 0 when the creature has no child (a pet following it)
         public int ChildEntityId { get; set; }
-        [Obsolete("Saves before 1.8.0 only, read by EntityIdMigration")]
+        [Obsolete("Saves before 1.7.1 only, read by EntityIdMigration")]
         public Guid? Id { get; set; }
-        [Obsolete("Saves before 1.8.0 only, read by EntityIdMigration")]
+        [Obsolete("Saves before 1.7.1 only, read by EntityIdMigration")]
         public Guid? ChildId { get; set; }
         public int X { get; set; }
         public int Y { get; set; }
         public string Name { get; set; }
-        // Null in saves before 1.8.0
+        // Null in saves before 1.7.1
         public bool? HasCustomName { get; set; }
         public Color HairColor { get; set; }
         public Dictionary<int, bool> Ration { get; set; }

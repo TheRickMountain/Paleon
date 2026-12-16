@@ -77,7 +77,7 @@ namespace Technolithic
 
         // Hut: entity ids of the creatures in the slots, 0 for a free slot
         public List<int> HutAssignedCreatureIds { get; set; }
-        [Obsolete("Saves before 1.8.0 only, read by EntityIdMigration")]
+        [Obsolete("Saves before 1.7.1 only, read by EntityIdMigration")]
         public List<Guid> HutAssignedCreatures { get; set; }
     }
 }

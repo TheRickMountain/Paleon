@@ -51,6 +51,9 @@
     <None Update="Facepunch\libsteam_api.so" Link="libsteam_api.so" CopyToOutputDirectory="PreserveNewest" Condition="'$(Configuration)' == 'Release'" />
   </ItemGroup>
   <ItemGroup>
+    <None Update="THIRD_PARTY_NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <None Update="Content\Animals\*.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

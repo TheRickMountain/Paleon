@@ -81,7 +81,7 @@ namespace Technolithic
         }
 
         public const string GAME_NAME = "Paleon";
-        public static GameVersion GameVersion { get; } = new GameVersion(1, 7, 0);
+        public static GameVersion GameVersion { get; } = new GameVersion(1, 7, 1);
 
 #if DEBUG
         public static string VERSION_STRING { get; private set; } = $"{GameVersion.ToString()} [DEBUG]";
